@@ -1,6 +1,6 @@
 package repository.exception;
 
-public class InvalidHeaderException extends CsvTableException {
+public class InvalidHeaderException extends InvalidSchemaException {
     private final String header;
 
     public InvalidHeaderException(String tableName, String header, String reason) {

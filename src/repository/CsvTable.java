@@ -4,9 +4,10 @@ import repository.exception.*;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
-import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.*;
 
 public class CsvTable {
@@ -27,6 +28,7 @@ public class CsvTable {
 
         for (List<String> row : rows) {
             Map<String, String> record = listToMap(row);
+            validateRecord(record);
             validatePrimaryKey(record.get(primaryKey));
             this.records.add(record);
         }
@@ -48,7 +50,7 @@ public class CsvTable {
             throw new MissingHeadersException(name);
         }
 
-        List<String> headers = sanitizeHeaders(parsed.getFirst());
+        List<String> headers = parsed.getFirst();
         validateHeaders(name, headers);
         List<List<String>> rows = parsed.subList(1, parsed.size());
         return new CsvTable(name, filePath, headers, rows);
@@ -60,18 +62,22 @@ public class CsvTable {
 
     public static CsvTable create(String name, Path directory, List<String> headers) throws IOException {
         Path filePath = resolveFilePath(name, directory);
-
-        List<String> sanitizedHeaders = sanitizeHeaders(headers);
-        validateHeaders(name, sanitizedHeaders);
+        validateHeaders(name, headers);
 
         Path parent = filePath.getParent();
         if (parent != null) {
             Files.createDirectories(parent);
         }
-        String headerLine = formatCsvLine(sanitizedHeaders) + System.lineSeparator();
-        Files.writeString(filePath, headerLine, StandardCharsets.UTF_8);
 
-        return new CsvTable(name, filePath, sanitizedHeaders, List.of());
+        String headerLine = formatCsvLine(headers) + System.lineSeparator();
+        try {
+            Files.writeString(filePath, headerLine, StandardCharsets.UTF_8, StandardOpenOption.CREATE_NEW,
+                    StandardOpenOption.WRITE);
+        } catch (FileAlreadyExistsException e) {
+            throw new TableAlreadyExistsException(name, directory.toAbsolutePath().toString(), e);
+        }
+
+        return new CsvTable(name, filePath, headers, List.of());
     }
 
     public void save() throws IOException {
@@ -88,10 +94,9 @@ public class CsvTable {
         Files.write(filePath, lines, StandardCharsets.UTF_8);
     }
 
-    public boolean isRecordExists(String primaryKeyValue) {
-        String sanitizedKey = sanitize(primaryKeyValue);
+    public boolean containsRecord(String key) {
         for (Map<String, String> record : records) {
-            if (record.get(primaryKey).equals(sanitizedKey)) {
+            if (record.get(primaryKey).equals(key)) {
                 return true;
             }
         }
@@ -104,29 +109,30 @@ public class CsvTable {
     }
 
     public void addRecord(Map<String, String> record) {
-        validateKeys(record.keySet());
-        validatePrimaryKey(record.get(primaryKey));
+        validateRecord(record);
+        String key = record.get(primaryKey);
+        validatePrimaryKey(key);
         Map<String, String> normalized = new HashMap<>(headers.size());
         for (String header : headers) {
-            normalized.put(header, sanitize(record.get(header)));
+            String v = record.get(header);
+            normalized.put(header, v == null ? "" : v);
         }
         records.add(normalized);
     }
 
     public void updateRecord(String primaryKeyValue, Map<String, String> updates) {
         Map<String, String> record = findInternalRecord(primaryKeyValue);
-
-        validateKeys(updates.keySet());
+        validateRecord(record);
         if (updates.containsKey(primaryKey)) {
             throw new CsvTableException(name, "Cannot update a primary key.");
         }
         for (String key : updates.keySet()) {
-            record.put(key, sanitize(updates.get(key)));
+            record.put(key, record.get(key) == null ? "" : updates.get(key));
         }
     }
 
-    public boolean deleteRecord(String primaryKeyValue) {
-        return records.removeIf(record -> record.get(primaryKey).equals(sanitize(primaryKeyValue)));
+    public boolean deleteRecord(String key) {
+        return records.removeIf(record -> record.get(primaryKey).equals(key));
     }
 
     public String getName() {
@@ -154,22 +160,21 @@ public class CsvTable {
         return AsciiTableFormatter.format(headers, records);
     }
 
-    private Map<String, String> findInternalRecord(String primaryKeyValue) {
-        String sanitizedKey = sanitize(primaryKeyValue);
+    private Map<String, String> findInternalRecord(String key) {
         for (Map<String, String> record : records) {
-            if (record.get(primaryKey).equals(sanitizedKey)) {
+            if (record.get(primaryKey).equals(key)) {
                 return record;
             }
         }
-        throw new RecordNotFoundException(name, primaryKeyValue);
+        throw new RecordNotFoundException(name, key);
     }
 
     private Map<String, String> listToMap(List<String> row) {
         Map<String, String> map = new HashMap<>(headers.size());
         for (int col = 0; col < headers.size(); col++) {
-            String key = headers.get(col);
-            String value = sanitize(col < row.size() ? row.get(col) : null);
-            map.put(key, value);
+            String value = col < row.size() ? row.get(col) : "";
+            validateToken(name, value, "Value");
+            map.put(headers.get(col), value);
         }
         return map;
     }
@@ -177,32 +182,43 @@ public class CsvTable {
     private List<String> mapToList(Map<String, String> record) {
         List<String> list = new ArrayList<>(headers.size());
         for (String key : headers) {
-            String value = sanitize(record.get(key));
+            String value = record.get(key);
             list.add(value);
         }
         return list;
     }
 
-    private void validateKeys(Collection<String> keys) {
-        for (String key : keys) {
-            validateKey(key);
-        }
-    }
-
     private void validateKey(String key) {
-        String sanitizedKey = sanitize(key);
-        if (!headers.contains(sanitizedKey)) {
-            throw new UnknownColumnException(name, sanitizedKey);
+        if (!headers.contains(key)) {
+            throw new UnknownColumnException(name, key);
         }
     }
 
-    private void validatePrimaryKey(String value) {
-        String sanitizedKey = sanitize(value);
-        if (sanitizedKey.isBlank()) {
-            throw new BlankPrimaryKeyException(name, sanitizedKey);
+    private void validatePrimaryKey(String key) {
+        if (key.isBlank()) {
+            throw new BlankPrimaryKeyException(name, key);
         }
-        if (isRecordExists(sanitizedKey)) {
-            throw new DuplicatePrimaryKeyException(name, sanitizedKey);
+        if (containsRecord(key)) {
+            throw new DuplicatePrimaryKeyException(name, key);
+        }
+    }
+
+    private void validateRecord(Map<String, String> record) {
+        for (String key : record.keySet()) {
+            validateKey(key);
+            validateToken(name, record.get(key), "Value");
+        }
+    }
+
+    private static void validateToken(String tableName, String value, String kind) {
+        if (value == null) {
+            return;
+        }
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (c == ',' || c == '"' || Character.isWhitespace(c)) {
+                throw new InvalidCharacterException(tableName, value, kind, i);
+            }
         }
     }
 
@@ -210,24 +226,16 @@ public class CsvTable {
         if (headers.isEmpty()) {
             throw new MissingHeadersException(tableName);
         }
-
         Set<String> seen = new HashSet<>(headers.size());
         for (String key : headers) {
-            if (key.isBlank()) {
+            if (key == null || key.isEmpty()) {
                 throw new BlankHeaderException(tableName, key);
             }
+            validateToken(tableName, key, "Header");
             if (!seen.add(key)) {
                 throw new DuplicateHeaderException(tableName, key);
             }
         }
-    }
-
-    private static List<String> sanitizeHeaders(List<String> headers) {
-        List<String> sanitizedHeaders = new ArrayList<>(headers.size());
-        for (String header : headers) {
-            sanitizedHeaders.add(sanitize(header));
-        }
-        return sanitizedHeaders;
     }
 
     private static Path resolveFilePath(String name, Path directory) {
@@ -249,18 +257,10 @@ public class CsvTable {
     }
 
     private static List<String> parseCsvLine(String line) {
-        List<String> values = new ArrayList<>();
-        for (String value : line.split(",", -1)) {
-            values.add(sanitize(value));
-        }
-        return values;
+        return new ArrayList<>(List.of(line.split(",", -1)));
     }
 
     private static String formatCsvLine(List<String> fields) {
         return String.join(",", fields);
-    }
-
-    private static String sanitize(String value) {
-        return value == null ? "" : value.trim();
     }
 }
