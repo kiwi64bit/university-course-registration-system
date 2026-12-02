@@ -109,9 +109,9 @@ public class CsvTable {
     }
 
     public void addRecord(Map<String, String> record) {
-        validateRecord(record);
         String key = record.get(primaryKey);
         validatePrimaryKey(key);
+        validateRecord(record);
         Map<String, String> normalized = new HashMap<>(headers.size());
         for (String header : headers) {
             String v = record.get(header);
@@ -127,6 +127,7 @@ public class CsvTable {
             throw new CsvTableException(name, "Cannot update a primary key.");
         }
         for (String key : updates.keySet()) {
+            validateToken(name, updates.get(key), "Value");
             record.put(key, record.get(key) == null ? "" : updates.get(key));
         }
     }
@@ -195,7 +196,7 @@ public class CsvTable {
     }
 
     private void validatePrimaryKey(String key) {
-        if (key.isBlank()) {
+        if (key == null || key.isBlank()) {
             throw new BlankPrimaryKeyException(name, key);
         }
         if (containsRecord(key)) {
@@ -216,7 +217,7 @@ public class CsvTable {
         }
         for (int i = 0; i < value.length(); i++) {
             char c = value.charAt(i);
-            if (c == ',' || c == '"' || Character.isWhitespace(c)) {
+            if (c == ',') {
                 throw new InvalidCharacterException(tableName, value, kind, i);
             }
         }

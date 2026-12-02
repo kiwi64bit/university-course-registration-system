@@ -1,13 +1,7 @@
 # CsvTable — How to Use
 
-`CsvTable` is a small, dependency-free Java class that treats a CSV file as a simple table. It lets you create a table,
+`CsvTable` is a small, Java class that treats a CSV file as a simple table. It lets you create a table,
 load an existing one, read / add / update / delete records by primary key, and save everything back to disk.
-
-- **Package:** `repository`
-- **Exceptions package:** `repository.exception`
-- **Requires:** Java 21 or newer (the class uses `List.getFirst()`)
-- **Checked exceptions:** only `IOException`. Every other error is an unchecked `CsvTableException` (a
-  `RuntimeException`).
 
 ---
 
@@ -45,19 +39,12 @@ primary key can never be updated.
 
 ### 1.3 Strict CSV format
 
-This class does **not** support quoting. A parser is just `line.split(",")`, so the following characters are **forbidden
-in both headers and values**:
+Commas `,` are **forbidden in both headers and values** as they are the column separator.
 
-| Forbidden                        | Why                        |
-|----------------------------------|----------------------------|
-| `,` (comma)                      | It is the column separator |
-| `"` (double quote)               | Quoting is not supported   |
-| Any whitespace (space, tab, ...) | Not allowed in tokens      |
-
-So `"Ali Hassan"` is **invalid**; use `Ali_Hassan` or `AliHassan` instead. Empty values (`""`) are allowed for non-key
+So `"Ali,Hassan"` is **invalid**; use `Ali Hassan` or `Ali_Hassan` instead. Empty values (`""`) are allowed for non-key
 columns.
 
-### 1.4 In-memory first, disk on `save()`
+### 1.4 In-memory first, save to disk on `save()`
 
 `open()` loads the whole file into memory. `addRecord`, `updateRecord`, and `deleteRecord` change **only memory**.
 Nothing is written to disk until you call **`save()`**. (The exception is `create()`, which writes the header line
@@ -260,9 +247,6 @@ Changes the given columns of an existing record (in memory). Only the columns in
 users.updateRecord("3",Map.of("name", "Omar_K","email","omar@example.com"));
 ```
 
-> ⚠️ `updateRecord` currently does **not** validate the update values or column names.
-> See [Known Limitations](#6-known-limitations--gotchas) before passing user input to it.
-
 ---
 
 ### 3.5 Deleting
@@ -281,16 +265,13 @@ Removes the record with this primary key. Returns `true` if something was remove
 Rewrites the entire CSV file from memory: the header line followed by every record, in column order, UTF-8 encoded.
 Creates parent directories if needed and **overwrites** the existing file.
 
-> The save is not atomic and the class is not thread-safe. Don't share one `CsvTable` between threads without your own
-> locking, and don't open the same file from multiple `CsvTable` instances that both save.
-
 ---
 
 ## 4. Exception Reference
 
 All exceptions live in `repository.exception` and are unchecked.
 
-```
+```text
 RuntimeException
 └── CsvTableException
     ├── InvalidCharacterException
@@ -330,46 +311,25 @@ RuntimeException
 Catch the most specific type first, then the parents:
 
 ```java
-try{
-CsvTable t = CsvTable.open("users");
-    t.
-
-addRecord(Map.of("id", "5","name","Mona"));
-        t.
-
-save();
-
-}catch(
-NoSuchTableException e){
-        System.err.
-
-println("Table not found, create it first.");
-}catch(
-InvalidPrimaryKeyException e){          // Blank + Duplicate
-        System.err.
-
-println("Bad primary key: "+e.getMessage());
-        }catch(
-InvalidSchemaException e){              // headers problems
-        System.err.
-
-println("Bad file structure: "+e.getMessage());
-        }catch(InvalidCharacterException |
-UnknownColumnException e){
-        System.err.
-
-println("Bad data: "+e.getMessage());
-        }catch(
-CsvTableException e){                   // anything else from the library
-        System.err.
-
-println("CsvTable error: "+e.getMessage());
-        }catch(
-IOException e){
-        System.err.
-
-println("I/O error: "+e.getMessage());
-        }
+try {
+    CsvTable t = CsvTable.open("users");
+    t.addRecord(Map.of("id", "5", "name", "Mona"));
+    t.save();
+} catch (NoSuchTableException e) {
+    System.err.println("Table not found, create it first.");
+} catch (InvalidPrimaryKeyException e) {
+    // Blank + DuplicateSystem.err.println("Bad primary key: " + e.getMessage());
+} catch (InvalidSchemaException e) {
+    // headers problemsSystem.err.println("Bad file structure: " + e.getMessage());
+} catch (UnknownColumnException e) {
+    System.err.println("Unknown column: " + e.getMessage());
+} catch (InvalidCharacterException e) {
+    System.err.println("Bad data: " + e.getMessage());
+} catch (CsvTableException e) {
+    // anything else from the librarySystem.err.println("CsvTable error: " + e.getMessage());
+} catch (IOException e) {
+    System.err.println("I/O error: " + e.getMessage());
+}
 ```
 
 ---
@@ -380,17 +340,17 @@ println("I/O error: "+e.getMessage());
 
 ```java
 CsvTable users;
-try{
-users =CsvTable.open("users");
-        }catch(NoSuchTableException e){
-        users=CsvTable.create("users",List.of("id","name","email"));
-        }
+try {
+    users = CsvTable.open("users");
+} catch (NoSuchTableException e) {
+    users=CsvTable.create("users",List.of("id","name","email"));
+}
 ```
 
 ### 5.2 Use a custom directory
 
 ```java
-Path dir = Path.of("C:/myapp/data");
+Path dir = Path.of("./myapp/data");
 CsvTable orders = CsvTable.create("orders", dir, List.of("orderId", "customer", "total"));
 CsvTable same = CsvTable.open("orders", dir);
 ```
@@ -399,20 +359,12 @@ CsvTable same = CsvTable.open("orders", dir);
 
 ```java
 String id = "7";
-if(users.
-
-containsRecord(id)){
-        users.
-
-updateRecord(id, Map.of("name", "Nour"));
-        }else{
-        users.
-
-addRecord(Map.of("id", id, "name","Nour"));
-        }
-        users.
-
-save();
+if (users.containsRecord(id)) {
+    users.updateRecord(id, Map.of("name", "Nour"));
+} else {
+    users.addRecord(Map.of("id", id, "name","Nour"));
+}
+users.save();
 ```
 
 ### 5.4 Search / filter
@@ -421,88 +373,14 @@ save();
 List<Map<String, String>> gmailUsers = users.getRecords().stream().filter(r -> r.get("email").endsWith("@gmail.com")).toList();
 ```
 
-### 5.5 Print rows in column order
-
-```java
-for(Map<String, String> row :users.
-
-getRecords()){
-StringBuilder sb = new StringBuilder();
-    for(
-String h :users.
-
-getHeaders()){
-        sb.
-
-append(row.get(h)).
-
-append(" | ");
-    }
-            System.out.
-
-println(sb);
-}
-```
-
-### 5.6 Sanitize free-text input before storing it
-
-Since spaces and commas are forbidden, convert user text yourself:
-
-```java
-static String sanitize(String s) {
-    return s == null ? "" : s.replaceAll("[,\"\\s]+", "_");
-}
-
-users.
-
-addRecord(Map.of("id", "8","name",sanitize("Ahmed Mohamed")));   // Ahmed_Mohamed
-```
-
-### 5.7 Safe update helper (works around the missing validation)
-
-```java
-static void safeUpdate(CsvTable t, String key, Map<String, String> updates) {
-    for (Map.Entry<String, String> e : updates.entrySet()) {
-        if (!t.getHeaders().contains(e.getKey()))
-            throw new IllegalArgumentException("Unknown column: " + e.getKey());
-        if (e.getValue() == null || !e.getValue().matches("[^,\"\\s]*"))
-            throw new IllegalArgumentException("Invalid value for " + e.getKey());
-    }
-    t.updateRecord(key, updates);
-}
-```
-
 ---
 
 ## 6. Known Limitations & Gotchas
 
-**By design**
+### By design
 
-- **No quoting / escaping.** Values can never contain commas, double quotes, or whitespace. Whitespace also includes
-  trailing spaces, so a hand-edited CSV with stray spaces will fail to open with `InvalidCharacterException`.
 - **No query engine, no types.** Every value is a `String`. Searching, sorting and numeric conversion are up to you.
-- **Whole file in memory.** Fine for small and medium data, not for huge files.
-- **`save()` rewrites the whole file** and is not atomic. Not thread-safe either.
 - **No auto-save.** Forgetting `save()` means losing your changes.
-
-**Behaviors to be aware of (worth fixing in the class)**
-
-1. **`addRecord` without the primary key throws `NullPointerException`**, not `BlankPrimaryKeyException`. Always include
-   the key column.
-2. **`updateRecord` does not validate its input.**
-    - A value containing `,` or whitespace is accepted in memory, then corrupts the file on `save()` (columns shift, or
-      the next `open()` fails).
-    - A `null` value is stored as `null`, which makes `getRecord()` / `getRecords()` throw `NullPointerException` and
-      would be written as the text `null`.
-    - An unknown column name does **not** throw `UnknownColumnException`. It silently adds an extra key (with value
-      `""`) to the in-memory record. It is not written to disk because `save()` only writes known headers, but it will
-      show in `getRecord()`.
-3. **Extra columns in a CSV row are silently dropped** on `open()`, and the data is gone after the next `save()`.
-4. **Blank primary key is effectively only `""`.** A whitespace-only key fails earlier with `InvalidCharacterException`.
-5. **`containsRecord`, `getRecord`, `updateRecord`, `deleteRecord` do a linear scan.** That is fine for small tables,
-   but it gets slow with many thousands of rows.
-
-Until points 1–3 are fixed in the class, use the `safeUpdate` helper above and always include the primary key.
 
 ---
 
