@@ -93,6 +93,9 @@ public class Demo {
         // 3) Read
         System.out.println(users.getRecord("1").get("name"));          // Ali
         System.out.println(users.containsRecord("9"));                 // false
+        
+        // returns all records where name == Sara;
+        System.out.println(users.find(record -> record.get("name").equals("Sara")));
 
         // 4) Update (never include the primary key in the updates)
         users.updateRecord("2", Map.of("email", "sara@example.com"));
@@ -185,8 +188,11 @@ String email = r.get("email");
 
 #### `List<Map<String, String>> getRecords()`
 
-Returns a copy of all records, in insertion / file order. Each record is an immutable map. There is no built-in search;
-filter with streams (see [Recipes](#5-recipes)).
+Returns a copy of all records. Each record is an immutable map.
+
+#### `List<Map<String, String>> find()`
+
+Takes a function that returns a boolean a copy and returns a list of all records that evaluate to true. Each record is an immutable map.
 
 #### `List<String> getHeaders()`
 
@@ -318,15 +324,32 @@ try {
 } catch (NoSuchTableException e) {
     System.err.println("Table not found, create it first.");
 } catch (InvalidPrimaryKeyException e) {
-    // Blank + DuplicateSystem.err.println("Bad primary key: " + e.getMessage());
+    // Blank + Duplicate
+    System.err.println("Bad primary key: " + e.getMessage());
 } catch (InvalidSchemaException e) {
-    // headers problemsSystem.err.println("Bad file structure: " + e.getMessage());
+    // headers problems
+    System.err.println("Bad file structure: " + e.getMessage());
 } catch (UnknownColumnException e) {
     System.err.println("Unknown column: " + e.getMessage());
 } catch (InvalidCharacterException e) {
     System.err.println("Bad data: " + e.getMessage());
 } catch (CsvTableException e) {
-    // anything else from the librarySystem.err.println("CsvTable error: " + e.getMessage());
+    // anything else from the library
+    System.err.println("CsvTable error: " + e.getMessage());
+} catch (IOException e) {
+    System.err.println("I/O error: " + e.getMessage());
+}
+```
+
+For simpler and more general use:
+
+```java
+try {
+    CsvTable t = CsvTable.open("users");
+    t.addRecord(Map.of("id", "5", "name", "Mona"));
+    t.save();
+} catch (CsvTableException e) {
+     System.err.println("CsvTable error: " + e.getMessage());
 } catch (IOException e) {
     System.err.println("I/O error: " + e.getMessage());
 }
@@ -334,57 +357,14 @@ try {
 
 ---
 
-## 5. Recipes
+## 5. Notes
 
-### 5.1 Open the table, or create it if missing
-
-```java
-CsvTable users;
-try {
-    users = CsvTable.open("users");
-} catch (NoSuchTableException e) {
-    users=CsvTable.create("users",List.of("id","name","email"));
-}
-```
-
-### 5.2 Use a custom directory
-
-```java
-Path dir = Path.of("./myapp/data");
-CsvTable orders = CsvTable.create("orders", dir, List.of("orderId", "customer", "total"));
-CsvTable same = CsvTable.open("orders", dir);
-```
-
-### 5.3 Insert or update (upsert)
-
-```java
-String id = "7";
-if (users.containsRecord(id)) {
-    users.updateRecord(id, Map.of("name", "Nour"));
-} else {
-    users.addRecord(Map.of("id", id, "name","Nour"));
-}
-users.save();
-```
-
-### 5.4 Search / filter
-
-```java
-List<Map<String, String>> gmailUsers = users.getRecords().stream().filter(r -> r.get("email").endsWith("@gmail.com")).toList();
-```
+- **No types:** Every value is a `String`. Searching, numeric conversion are up to you.
+- **No auto-save:** Forgetting `save()` means losing your changes.
 
 ---
 
-## 6. Known Limitations & Gotchas
-
-### By design
-
-- **No query engine, no types.** Every value is a `String`. Searching, sorting and numeric conversion are up to you.
-- **No auto-save.** Forgetting `save()` means losing your changes.
-
----
-
-## 7. Cheat Sheet
+## 6. Cheat Sheet
 
 | Task                    | Code                                             |
 |-------------------------|--------------------------------------------------|
@@ -393,6 +373,7 @@ List<Map<String, String>> gmailUsers = users.getRecords().stream().filter(r -> r
 | Open table              | `CsvTable.open("t")` / `CsvTable.open("t", dir)` |
 | Exists?                 | `t.containsRecord("1")`                          |
 | Get one                 | `t.getRecord("1")`                               |
+| Find                    | `t.find(r -> r.get("role") == "ADMIN")`          |
 | Get all                 | `t.getRecords()`                                 |
 | Add                     | `t.addRecord(Map.of("id","1","a","x"))`          |
 | Update                  | `t.updateRecord("1", Map.of("a","y"))`           |

@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.*;
+import java.util.function.Predicate;
 
 public class CsvTable {
     public static final Path DEFAULT_DIRECTORY = Path.of("./tables");
@@ -106,6 +107,16 @@ public class CsvTable {
     public Map<String, String> getRecord(String primaryKeyValue) {
         Map<String, String> record = findInternalRecord(primaryKeyValue);
         return Map.copyOf(record);
+    }
+
+    public List<Map<String, String>> find(Predicate<Map<String, String>> condition) {
+        List<Map<String, String>> result = new ArrayList<>();
+        for (Map<String, String> record : records) {
+            if (condition.test(record)) {
+                result.add(Map.copyOf(record));
+            }
+        }
+        return result;
     }
 
     public void addRecord(Map<String, String> record) {
