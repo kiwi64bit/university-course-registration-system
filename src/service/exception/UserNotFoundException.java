@@ -1,4 +1,6 @@
-package repository.exception;
+package service.exception;
+
+import repository.exception.CsvTableException;
 
 public class UserNotFoundException extends CsvTableException {
 
