@@ -35,13 +35,14 @@ public class RegistrationService {
         if (registeredCoursesTable.hasRecord(registrationID)) {
             throw new RegistrationException("'%s' is already registered.".formatted(courseCode));
         }
-        registeredCoursesTable.addRecord(
-                Map.of(
-                        "id", registrationID,
-                        "studentId", studentId,
-                        "courseCode", courseCode
-                )
-        );
+        registeredCoursesTable.addRecord(Map.of(
+                "id",
+                registrationID,
+                "studentId",
+                studentId,
+                "courseCode",
+                courseCode
+        ));
 
         save(registeredCoursesTable);
     }
@@ -69,24 +70,37 @@ public class RegistrationService {
         TimeSlot newSlot = TimeSlot.parse(section.get("timeslot"));
 
         // the number of registered students is less than its capacity
-        List<Map<String, String>> sectionRegistrations = registeredSectionsTable.find(
-                row -> row.get("sectionId").equals(sectionId)
-        );
+        List<Map<String, String>> sectionRegistrations = registeredSectionsTable.find(row -> row.get("sectionId").equals(
+                sectionId));
         if (sectionRegistrations.size() >= capacity) {
             throw new RegistrationException("Section " + sectionId + " is full.");
         }
 
         // the time of this section does not overlap with the student's other sections
-        List<Map<String, String>> studentRegistrations = registeredSectionsTable.find(
-                row -> row.get("sectionId").equals(sectionId)
-        );
+        List<Map<String, String>> studentRegistrations = registeredSectionsTable.find(row -> row.get("sectionId").equals(
+                sectionId));
         for (Map<String, String> row : studentRegistrations) {
             if (TimeSlot.parse(row.get("timeslot")).overlaps(newSlot)) {
                 throw new RegistrationException("Schedule conflict with section '%s'.".formatted(row.get("sectionId")));
             }
         }
 
-        registeredSectionsTable.addRecord(Map.of("registrationID", registrationID, "studentId", studentId, "studentName", "", "sectionId", sectionId, "day", section.get("day"), "startTime", section.get("startTime"), "endTime", section.get("endTime")));
+        registeredSectionsTable.addRecord(Map.of(
+                "registrationID",
+                registrationID,
+                "studentId",
+                studentId,
+                "studentName",
+                "",
+                "sectionId",
+                sectionId,
+                "day",
+                section.get("day"),
+                "startTime",
+                section.get("startTime"),
+                "endTime",
+                section.get("endTime")
+        ));
         save(registeredCoursesTable);
     }
 
@@ -105,7 +119,7 @@ public class RegistrationService {
         try {
             table.save();
         } catch (IOException e) {
-            throw new RegistrationException("Unable to save table: " + e.getMessage());
+            throw new RegistrationException("Unable to save table: " + e.getMessage(), e);
         }
     }
 }
