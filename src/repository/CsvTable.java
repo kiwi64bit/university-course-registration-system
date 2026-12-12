@@ -145,7 +145,7 @@ public class CsvTable {
             throw new CsvTableException(name, "No record with key '%s' exists".formatted(key));
         }
 
-        if (updates.containsKey(primaryKey)) {
+        if (!record.get(primaryKey).equals(updates.get(primaryKey))) {
             throw new InvalidPrimaryKeyException(name, primaryKey, "Cannot update a primary key.");
         }
 
