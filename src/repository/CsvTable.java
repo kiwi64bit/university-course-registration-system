@@ -145,13 +145,13 @@ public class CsvTable {
             throw new CsvTableException(name, "No record with key '%s' exists".formatted(key));
         }
 
-        if (!record.get(primaryKey).equals(updates.get(primaryKey))) {
+        if (updates.containsKey(primaryKey) && !updates.get(primaryKey).equals(key)) {
             throw new InvalidPrimaryKeyException(name, primaryKey, "Cannot update a primary key.");
         }
 
         for (String uKey : updates.keySet()) {
             String value = updates.get(uKey);
-            validateKey(value);
+            validateKey(uKey);
             validateValue(value);
             record.put(uKey, record.get(uKey) == null ? "" : value);
         }
@@ -258,7 +258,7 @@ public class CsvTable {
     private static List<List<String>> readCsv(Path filePath) throws IOException {
         List<List<String>> records = new ArrayList<>();
         for (String line : Files.readAllLines(filePath, StandardCharsets.UTF_8)) {
-            if (!line.isBlank()) continue;
+            if (line.isBlank()) continue;
             records.add(parseCsvLine(line));
         }
         return records;
