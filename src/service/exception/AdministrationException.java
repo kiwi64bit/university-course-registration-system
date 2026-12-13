@@ -1,4 +1,4 @@
-package service.administration.exception;
+package service.exception;
 
 public class AdministrationException extends RuntimeException {
     public AdministrationException(String message) {

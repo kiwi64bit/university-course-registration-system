@@ -1,9 +1,9 @@
-package service.authentication;
+package service;
 
 import model.User;
 import model.Role;
 import repository.CsvTable;
-import service.authentication.exception.*;
+import service.exception.AuthenticationException;
 
 import java.util.*;
 

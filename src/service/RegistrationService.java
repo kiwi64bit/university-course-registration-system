@@ -1,9 +1,9 @@
-package service.registration;
+package service;
 
 import repository.CsvTable;
 
 import model.*;
-import service.registration.exception.RegistrationException;
+import service.exception.RegistrationException;
 
 import java.io.IOException;
 import java.util.List;

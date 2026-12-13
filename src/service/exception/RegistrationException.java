@@ -1,4 +1,4 @@
-package service.registration.exception;
+package service.exception;
 
 public class RegistrationException extends RuntimeException {
     public RegistrationException(String message) {

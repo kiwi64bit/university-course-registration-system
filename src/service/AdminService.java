@@ -1,8 +1,8 @@
-package service.administration;
+package service;
 
 import model.*;
 import repository.CsvTable;
-import service.administration.exception.AdministrationException;
+import service.exception.AdministrationException;
 
 import java.io.IOException;
 import java.util.List;
