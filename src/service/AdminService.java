@@ -24,7 +24,7 @@ public class AdminService {
         if (usersTable.hasRecord(user.id())) {
             throw new AdministrationException("User '%s' already exists.".formatted(user.id()));
         }
-        usersTable.addRecord(userToMap(user));
+        usersTable.addRecord(ModelUtil.userToMap(user));
         save(usersTable);
     }
 
@@ -32,7 +32,7 @@ public class AdminService {
         if (!usersTable.hasRecord(user.id())) {
             throw new AdministrationException("User '%s' doesn't exist.".formatted(user.id()));
         }
-        usersTable.updateRecord(user.id(), userToMap(user));
+        usersTable.updateRecord(user.id(), ModelUtil.userToMap(user));
         save(usersTable);
     }
 
@@ -43,7 +43,7 @@ public class AdminService {
 
     public List<User> listUsers() {
         List<Map<String, String>> allRecords = usersTable.getRecords();
-        return allRecords.stream().map(AdminService::mapToUser).toList();
+        return allRecords.stream().map(ModelUtil::mapToUser).toList();
     }
 
     public List<User> searchUsers(String query) {
@@ -52,7 +52,7 @@ public class AdminService {
                           record.get("username").contains(query) ||
                           record.get("role").contains(query)
         ));
-        return foundRecords.stream().map(AdminService::mapToUser).toList();
+        return foundRecords.stream().map(ModelUtil::mapToUser).toList();
     }
 
     // Courses
@@ -60,7 +60,7 @@ public class AdminService {
         if (coursesTable.hasRecord(course.code())) {
             throw new AdministrationException("Course '%s' already exists.".formatted(course.code()));
         }
-        coursesTable.addRecord(courseToMap(course));
+        coursesTable.addRecord(ModelUtil.courseToMap(course));
         save(coursesTable);
     }
 
@@ -68,7 +68,7 @@ public class AdminService {
         if (!coursesTable.hasRecord(course.code())) {
             throw new AdministrationException("Course '%s' doesn't exist.".formatted(course.code()));
         }
-        coursesTable.updateRecord(course.code(), courseToMap(course));
+        coursesTable.updateRecord(course.code(), ModelUtil.courseToMap(course));
         save(coursesTable);
     }
 
@@ -79,7 +79,7 @@ public class AdminService {
 
     public List<Course> listCourses() {
         List<Map<String, String>> allRecords = coursesTable.getRecords();
-        return allRecords.stream().map(AdminService::mapToCourse).toList();
+        return allRecords.stream().map(ModelUtil::mapToCourse).toList();
     }
 
     public List<Course> searchCourses(String query) {
@@ -88,7 +88,7 @@ public class AdminService {
                           record.get("title").contains(query) ||
                           record.get("creditHours").contains(query)
         ));
-        return foundRecords.stream().map(AdminService::mapToCourse).toList();
+        return foundRecords.stream().map(ModelUtil::mapToCourse).toList();
     }
 
     // Sections
@@ -96,7 +96,7 @@ public class AdminService {
         if (sectionsTable.hasRecord(section.id())) {
             throw new AdministrationException("Section '%s' already exists.".formatted(section.id()));
         }
-        sectionsTable.addRecord(sectionToMap(section));
+        sectionsTable.addRecord(ModelUtil.sectionToMap(section));
         save(sectionsTable);
     }
 
@@ -107,7 +107,7 @@ public class AdminService {
 
     public List<Section> listSections() {
         List<Map<String, String>> allRecords = sectionsTable.getRecords();
-        return allRecords.stream().map(AdminService::mapToSection).toList();
+        return allRecords.stream().map(ModelUtil::mapToSection).toList();
     }
 
     public void assignLecturer(String sectionId, String lecturerId) {
@@ -115,15 +115,9 @@ public class AdminService {
             throw new AdministrationException("Section '%s' doesn't exist.".formatted(sectionId));
         }
 
-        Section section = mapToSection(sectionsTable.getRecord(sectionId));
-        Section newSection = new Section(
-                section.id(),
-                section.courseCode(),
-                lecturerId,
-                section.capacity(),
-                section.timeSlot()
-        );
-        sectionsTable.updateRecord(sectionId, sectionToMap(newSection));
+        Map<String, String> section = sectionsTable.getRecord(sectionId);
+        section.put("lecturerId", lecturerId);
+        sectionsTable.updateRecord(sectionId, section);
         save(sectionsTable);
     }
 
@@ -132,62 +126,10 @@ public class AdminService {
             throw new AdministrationException("Section '%s' doesn't exist.".formatted(sectionId));
         }
 
-        Section section = mapToSection(sectionsTable.getRecord(sectionId));
-        Section newSection = new Section(
-                section.id(),
-                section.courseCode(),
-                section.lecturerId(),
-                capacity,
-                section.timeSlot()
-        );
-        sectionsTable.updateRecord(sectionId, sectionToMap(newSection));
+        Map<String, String> section = sectionsTable.getRecord(sectionId);
+        section.put("capacity", String.valueOf(capacity));
+        sectionsTable.updateRecord(sectionId, section);
         save(sectionsTable);
-    }
-
-    private static Map<String, String> userToMap(User user) {
-        return Map.of(
-                "id", user.id(),
-                "username", user.username(),
-                "password", user.password(),
-                "role", user.role().toString()
-        );
-    }
-
-    private static User mapToUser(Map<String, String> map) {
-        return new User(map.get("id"), map.get("username"), map.get("password"), Role.valueOf(map.get("role")));
-    }
-
-    private static Map<String, String> courseToMap(Course course) {
-        return Map.of(
-                "code", course.code(),
-                "title", course.title(),
-                "lecturerId", course.lecturerId(),
-                "creditHours", String.valueOf(course.creditHours())
-        );
-    }
-
-    private static Course mapToCourse(Map<String, String> map) {
-        return new Course(map.get("code"), map.get("title"), map.get("lecturerId"), Integer.parseInt(map.get("creditHours")));
-    }
-
-    private static Map<String, String> sectionToMap(Section section) {
-        return Map.of(
-                "id", section.id(),
-                "courseCode", section.courseCode(),
-                "lecturerId", section.lecturerId(),
-                "capacity", String.valueOf(section.capacity()),
-                "timeSlot", section.timeSlot().toString()
-        );
-    }
-
-    private static Section mapToSection(Map<String, String> map) {
-        return new Section(
-                map.get("id"),
-                map.get("courseCode"),
-                map.get("lecturerId"),
-                Integer.parseInt(map.get("capacity")),
-                TimeSlot.parse(map.get("timeSlot"))
-        );
     }
 
     private static void save(CsvTable table) {
