@@ -9,28 +9,14 @@ import java.util.List;
 import java.util.Map;
 
 public class AdminService {
-    private static final String USERS_TABLE = "users";
-    private static final String COURSES_TABLE = "courses";
-    private static final String SECTIONS_TABLE = "sections";
-
-    private static final List<String> USERS_TABLE_HEADERS = List.of("id", "username", "password", "role");
-    private static final List<String> COURSES_TABLE_HEADERS = List.of("code", "title", "creditHours");
-    private static final List<String> SECTIONS_TABLE_HEADERS = List.of(
-            "id",
-            "courseCode",
-            "lecturerId",
-            "capacity",
-            "timeSlot"
-    );
-
     private final CsvTable usersTable;
     private final CsvTable coursesTable;
     private final CsvTable sectionsTable;
 
-    public AdminService() throws IOException {
-        usersTable = CsvTable.openOrCreate(USERS_TABLE, USERS_TABLE_HEADERS);
-        coursesTable = CsvTable.openOrCreate(COURSES_TABLE, COURSES_TABLE_HEADERS);
-        sectionsTable = CsvTable.openOrCreate(SECTIONS_TABLE, SECTIONS_TABLE_HEADERS);
+    public AdminService(CsvTable usersTable, CsvTable coursesTable, CsvTable sectionsTable) {
+        this.usersTable = usersTable;
+        this.coursesTable = coursesTable;
+        this.sectionsTable = sectionsTable;
     }
 
     // Users

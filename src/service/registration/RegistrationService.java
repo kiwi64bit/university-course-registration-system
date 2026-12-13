@@ -11,23 +11,14 @@ import java.util.Map;
 
 
 public class RegistrationService {
-    // tables names
-    private static final String REGISTERED_COURSES_TABLE = "registeredCourses";
-    private static final String REGISTERED_SECTIONS_TABLE = "registeredSections";
-    private static final String SECTIONS_TABLE = "sections";
-
-    // column names, column id is the primary key
-    private static final List<String> REGISTERED_COURSES_HEADERS = List.of("id", "studentId", "courseCode");
-    private static final List<String> REGISTERED_SECTIONS_HEADERS = List.of("id", "studentId", "sectionId");
-
     private final CsvTable registeredCoursesTable;
     private final CsvTable registeredSectionsTable;
     private final CsvTable sectionsTable;
 
-    public RegistrationService() throws IOException {
-        registeredCoursesTable = CsvTable.openOrCreate(REGISTERED_COURSES_TABLE, REGISTERED_COURSES_HEADERS);
-        registeredSectionsTable = CsvTable.openOrCreate(REGISTERED_SECTIONS_TABLE, REGISTERED_SECTIONS_HEADERS);
-        sectionsTable = CsvTable.open(SECTIONS_TABLE);
+    public RegistrationService(CsvTable registeredCoursesTable, CsvTable registeredSectionsTable, CsvTable sectionsTable) {
+        this.registeredCoursesTable = registeredCoursesTable;
+        this.registeredSectionsTable = registeredSectionsTable;
+        this.sectionsTable = sectionsTable;
     }
 
     public void registerCourse(String studentId, String courseCode) {
