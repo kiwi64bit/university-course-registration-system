@@ -15,7 +15,8 @@ public class RegistrationService {
     private final CsvTable registeredSectionsTable;
     private final CsvTable sectionsTable;
 
-    public RegistrationService(CsvTable registeredCoursesTable, CsvTable registeredSectionsTable, CsvTable sectionsTable) {
+    public RegistrationService(CsvTable registeredCoursesTable, CsvTable registeredSectionsTable,
+                               CsvTable sectionsTable) {
         this.registeredCoursesTable = registeredCoursesTable;
         this.registeredSectionsTable = registeredSectionsTable;
         this.sectionsTable = sectionsTable;
@@ -40,7 +41,23 @@ public class RegistrationService {
 
     public void withdrawCourse(String studentId, String courseCode) {
         String registrationID = buildRegistrationId(studentId, courseCode);
+
+        // withdraw sections related to the course
+        List<Map<String, String>> registeredSections = registeredSectionsTable.find(row -> {
+            if (!studentId.equals(row.get("studentId"))) {
+                return false;
+            }
+            String sectionId = row.get("sectionId");
+            Map<String, String> section = sectionsTable.getRecord(sectionId);
+            return section != null && courseCode.equals(section.get("courseCode"));
+        });
+
+        for (Map<String, String> row : registeredSections) {
+            registeredSectionsTable.deleteRecord(row.get("id"));
+        }
+
         registeredCoursesTable.deleteRecord(registrationID);
+        save(registeredSectionsTable);
         save(registeredCoursesTable);
     }
 
@@ -58,19 +75,30 @@ public class RegistrationService {
 
         // the data of this section
         Map<String, String> section = sectionsTable.getRecord(sectionId);
+
+        // the student is enrolled in the course
+        String courseCode = section.get("courseCode");
+        boolean isEnrolled = !registeredCoursesTable.find(row -> studentId.equals(row.get("studentId")) &&
+                                                                 courseCode.equals(row.get("courseCode"))).isEmpty();
+        if (!isEnrolled) {
+            throw new RegistrationException("You must be registered in '%s' course first.".formatted(courseCode));
+        }
+
         int capacity = Integer.parseInt(section.get("capacity"));
         TimeSlot timeSlot = TimeSlot.parse(section.get("timeSlot"));
 
         // the number of registered students is less than its capacity
-        List<Map<String, String>> sectionRegistrations = registeredSectionsTable.find(row -> row.get("sectionId").equals(
+        List<Map<String, String>> sectionRegistrations =
+                registeredSectionsTable.find(row -> row.get("sectionId").equals(
                 sectionId));
         if (sectionRegistrations.size() >= capacity) {
             throw new RegistrationException("Section '%s' is full.".formatted(sectionId));
         }
 
         // the time of this section does not overlap with the student's other sections
-        List<Map<String, String>> studentRegistrations = registeredSectionsTable.find(row -> row.get("studentId").equals(
-                studentId));
+        List<Map<String, String>> studentRegistrations = registeredSectionsTable.find(row -> (
+                row.get("studentId").equals(studentId)
+        ));
         for (Map<String, String> row : studentRegistrations) {
             String registeredSectionId = row.get("sectionId");
             Map<String, String> registeredSection = sectionsTable.getRecord(registeredSectionId);
@@ -79,14 +107,7 @@ public class RegistrationService {
             }
         }
 
-        registeredSectionsTable.addRecord(Map.of(
-                "id",
-                id,
-                "studentId",
-                studentId,
-                "sectionId",
-                sectionId
-        ));
+        registeredSectionsTable.addRecord(Map.of("id", id, "studentId", studentId, "sectionId", sectionId));
         save(registeredSectionsTable);
     }
 
