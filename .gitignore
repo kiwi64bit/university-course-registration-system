@@ -34,4 +34,5 @@ nb-configuration.xml
 
 ## Miscellaneous
 docs/
+test/
 *.log
