@@ -1,4 +1,4 @@
 package model;
 
-public record Course(String code, String title, int creditHours) {
+public record Course(String code, String title, String lecturerId, int creditHours) {
 }

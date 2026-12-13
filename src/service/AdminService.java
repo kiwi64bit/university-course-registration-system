@@ -161,12 +161,13 @@ public class AdminService {
         return Map.of(
                 "code", course.code(),
                 "title", course.title(),
+                "lecturerId", course.lecturerId(),
                 "creditHours", String.valueOf(course.creditHours())
         );
     }
 
     private static Course mapToCourse(Map<String, String> map) {
-        return new Course(map.get("code"), map.get("title"), Integer.parseInt(map.get("creditHours")));
+        return new Course(map.get("code"), map.get("title"), map.get("lecturerId"), Integer.parseInt(map.get("creditHours")));
     }
 
     private static Map<String, String> sectionToMap(Section section) {
