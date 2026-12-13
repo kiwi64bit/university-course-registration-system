@@ -49,66 +49,61 @@ public class RegistrationService {
 
     public void withdrawCourse(String studentId, String courseCode) {
         String registrationID = buildRegistrationId(studentId, courseCode);
-        if (!registeredCoursesTable.deleteRecord(registrationID)) {
-            throw new RegistrationException("You are not registered in '%s'.".formatted(courseCode));
-        }
-
+        registeredCoursesTable.deleteRecord(registrationID);
         save(registeredCoursesTable);
     }
 
     public void registerSection(String studentId, String sectionId) {
-        String registrationID = buildRegistrationId(studentId, sectionId);
+        String id = buildRegistrationId(studentId, sectionId);
 
         // the student did not register this section before
-        if (registeredSectionsTable.hasRecord(registrationID)) {
+        if (registeredSectionsTable.hasRecord(id)) {
             throw new RegistrationException("'%s' is already registered.".formatted(sectionId));
+        }
+        // the section exists
+        if (!sectionsTable.hasRecord(sectionId)) {
+            throw new RegistrationException("Section '%s' doesn't exists".formatted(sectionId));
         }
 
         // the data of this section
         Map<String, String> section = sectionsTable.getRecord(sectionId);
         int capacity = Integer.parseInt(section.get("capacity"));
-        TimeSlot newSlot = TimeSlot.parse(section.get("timeslot"));
+        TimeSlot timeSlot = TimeSlot.parse(section.get("timeSlot"));
 
         // the number of registered students is less than its capacity
         List<Map<String, String>> sectionRegistrations = registeredSectionsTable.find(row -> row.get("sectionId").equals(
                 sectionId));
         if (sectionRegistrations.size() >= capacity) {
-            throw new RegistrationException("Section " + sectionId + " is full.");
+            throw new RegistrationException("Section '%s' is full.".formatted(sectionId));
         }
 
         // the time of this section does not overlap with the student's other sections
-        List<Map<String, String>> studentRegistrations = registeredSectionsTable.find(row -> row.get("sectionId").equals(
-                sectionId));
+        List<Map<String, String>> studentRegistrations = registeredSectionsTable.find(row -> row.get("studentId").equals(
+                studentId));
         for (Map<String, String> row : studentRegistrations) {
-            if (TimeSlot.parse(row.get("timeslot")).overlaps(newSlot)) {
+            String registeredSectionId = row.get("sectionId");
+            Map<String, String> registeredSection = sectionsTable.getRecord(registeredSectionId);
+            if (TimeSlot.parse(registeredSection.get("timeSlot")).overlaps(timeSlot)) {
                 throw new RegistrationException("Schedule conflict with section '%s'.".formatted(row.get("sectionId")));
             }
         }
 
         registeredSectionsTable.addRecord(Map.of(
-                "registrationID",
-                registrationID,
+                "id",
+                id,
                 "studentId",
                 studentId,
-                "studentName",
-                "",
                 "sectionId",
-                sectionId,
-                "day",
-                section.get("day"),
-                "startTime",
-                section.get("startTime"),
-                "endTime",
-                section.get("endTime")
+                sectionId
         ));
-        save(registeredCoursesTable);
+        save(registeredSectionsTable);
     }
 
     // deletes the row of this student from registeredSections if he is registered in this section
     public void withdrawSection(String studentId, String sectionId) throws RegistrationException {
         String registrationID = buildRegistrationId(studentId, sectionId);
         registeredSectionsTable.deleteRecord(registrationID);
-        save(registeredCoursesTable);
+        save(registeredSectionsTable);
     }
 
     private static String buildRegistrationId(String studentId, String targetId) {
