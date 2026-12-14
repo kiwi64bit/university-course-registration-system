@@ -4,15 +4,9 @@ import java.io.IOException;
 import java.util.List;
 
 import gui.AdminFrame;
+import gui.StudentFrame;
 import gui.auth.LoginPanel;
 import gui.components.Header;
-
-// Student
-import gui.student.StudentDashboard;
-import gui.student.AvailableCoursesPanel;
-import gui.student.MyRegisteredCoursesPanel;
-import gui.student.MySchedulePanel;
-import gui.student.MyProfilePanel;
 
 // Lecturer
 import gui.lecturer.LecturerDashboard;
@@ -22,6 +16,7 @@ import gui.lecturer.EnrolledStudentsPanel;
 import repository.CsvTable;
 import service.AdminService;
 import service.AuthService;
+import service.RegistrationService;
 import service.ReportingService;
 import service.exception.AuthenticationException;
 
@@ -54,6 +49,7 @@ public class Main {
                 registeredCoursesTable,
                 registeredSectionsTable
         );
+        RegistrationService registrationService = new RegistrationService(usersTable, coursesTable, sectionsTable);
 
         SwingUtilities.invokeLater(() -> {
             JFrame frame = new JFrame("University Course Registration System");
@@ -95,7 +91,7 @@ public class Main {
                 JPanel workspace = switch (authService.getCurrentUser().role()) {
                     case ADMIN -> new AdminFrame(authService, adminService, reportingService, onLogout);
                     case LECTURER -> createLecturerWorkspace(username, mainLayout, mainPanel);
-                    case STUDENT -> createStudentWorkspace(username, mainLayout, mainPanel);
+                    case STUDENT -> new StudentFrame(authService, registrationService, onLogout);
                 };
 
                 removeWorkspace(mainPanel);
@@ -114,18 +110,6 @@ public class Main {
         while (mainPanel.getComponentCount() > 1) {
             mainPanel.remove(1);
         }
-    }
-
-    private static JPanel createStudentWorkspace(String username, CardLayout mainLayout, JPanel mainPanel) {
-        String[] pages = {"Dashboard", "Available Courses", "My Registered Courses", "My Schedule", "My Profile"};
-        JPanel[] panels = {
-                new StudentDashboard(),
-                new AvailableCoursesPanel(),
-                new MyRegisteredCoursesPanel(),
-                new MySchedulePanel(),
-                new MyProfilePanel()
-        };
-        return createOtherWorkspace(username, "Student", pages, panels, mainLayout, mainPanel);
     }
 
     private static JPanel createLecturerWorkspace(String username, CardLayout mainLayout, JPanel mainPanel) {
