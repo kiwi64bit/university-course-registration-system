@@ -38,7 +38,9 @@ public class StudentFrame extends JPanel {
         header = new Header();
         sidebar = new Sidebar("University");
 
-        dashboardPanel = new StudentDashboard();
+        dashboardPanel = new StudentDashboard(authService.getCurrentUser().fullName());
+        dashboardPanel.setActionListener(this::navigateTo);
+
         availableCoursesPanel = new AvailableCoursesPanel();
         registeredCoursesPanel = new MyRegisteredCoursesPanel();
         schedulePanel = new MySchedulePanel();
@@ -59,6 +61,7 @@ public class StudentFrame extends JPanel {
         add(contentPanel, BorderLayout.CENTER);
 
         initDefaultPages();
+        refreshDashboardStats();
     }
 
     private void initDefaultPages() {
@@ -91,21 +94,24 @@ public class StudentFrame extends JPanel {
         }
         contentLayout.show(contentPanel, page);
         header.setPageTitle(page);
+
+        if ("Dashboard".equals(page)) {
+            refreshDashboardStats();
+        }
+    }
+
+    public void refreshDashboardStats() {
+        dashboardPanel.refreshStats(authService.getCurrentUser().id(), registrationService);
     }
 
     public void refreshUserInfo(AuthService authService) {
         if (authService != null && authService.getCurrentUser() != null) {
             var user = authService.getCurrentUser();
             header.setUserInfo(user.fullName(), user.role().toString());
+            dashboardPanel.setStudentName(user.fullName());
         } else {
             header.setUserInfo("Guest", "Student");
+            dashboardPanel.setStudentName("Student");
         }
-    }
-
-    private String resolveDisplayName(String fullName, String username) {
-        if (fullName != null && !fullName.isBlank()) {
-            return fullName.trim();
-        }
-        return (username == null || username.isBlank()) ? "Student" : username.trim();
     }
 }
