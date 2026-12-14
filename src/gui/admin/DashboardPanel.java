@@ -23,13 +23,13 @@ public class DashboardPanel extends JPanel {
         this("Admin");
     }
 
-    public DashboardPanel(String username) {
+    public DashboardPanel(String name) {
         setLayout(new BorderLayout(20, 20));
         setBackground(new Color(245, 247, 250));
         setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));
 
         welcomeLabel = new JLabel();
-        setUsername(username);
+        setUserName(name);
 
         add(createWelcomePanel(), BorderLayout.NORTH);
         add(createCardsPanel(), BorderLayout.CENTER);
@@ -125,8 +125,8 @@ public class DashboardPanel extends JPanel {
         return card;
     }
 
-    public void setUsername(String username) {
-        String safeName = (username == null || username.isBlank()) ? "Admin" : username.trim();
+    public void setUserName(String name) {
+        String safeName = (name == null || name.isBlank()) ? "Admin" : name.trim();
         welcomeLabel.setText("Welcome Back, " + safeName + "!");
     }
 

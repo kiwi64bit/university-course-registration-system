@@ -6,14 +6,15 @@ public final class ModelUtil {
     public static Map<String, String> userToMap(User user) {
         return Map.of(
                 "id", user.id(),
+                "fullName", user.fullName(),
                 "username", user.username(),
                 "password", user.password(),
-                "role", user.role().toString()
+                "role", user.role().name()
         );
     }
 
     public static User mapToUser(Map<String, String> map) {
-        return new User(map.get("id"), map.get("username"), map.get("password"), Role.valueOf(map.get("role")));
+        return new User(map.get("id"), map.get("fullName"), map.get("username"), map.get("password"), Role.valueOf(map.get("role")));
     }
 
     public static Map<String, String> courseToMap(Course course) {

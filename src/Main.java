@@ -29,7 +29,7 @@ public class Main {
     private static final String WORKSPACE_CARD = "Workspace";
 
     public static void main(String[] args) throws IOException {
-        CsvTable usersTable = CsvTable.openOrCreate("users", List.of("id", "username", "password", "role"));
+        CsvTable usersTable = CsvTable.openOrCreate("users", List.of("id", "username", "fullName", "password", "role"));
         CsvTable coursesTable = CsvTable.openOrCreate("courses", List.of("code", "title", "lecturerId", "creditHours"));
         CsvTable sectionsTable = CsvTable.openOrCreate(
                 "sections",

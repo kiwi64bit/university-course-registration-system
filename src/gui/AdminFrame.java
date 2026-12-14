@@ -99,11 +99,11 @@ public class AdminFrame extends JPanel {
     public void refreshUserInfo(AuthService authService) {
         if (authService != null && authService.getCurrentUser() != null) {
             var user = authService.getCurrentUser();
-            header.setUserInfo(user.username(), user.role().toString());
-            dashboardPanel.setUsername(user.username());
+            header.setUserInfo(user.fullName().trim(), user.role().name());
+            dashboardPanel.setUserName(user.fullName().trim());
         } else {
             header.setUserInfo("Guest", "Administrator");
-            dashboardPanel.setUsername("Admin");
+            dashboardPanel.setUserName("Admin");
         }
     }
 }

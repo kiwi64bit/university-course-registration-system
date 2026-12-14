@@ -51,6 +51,7 @@ public class AdminService {
         List<Map<String, String>> foundRecords = usersTable.find((
                 record -> record.get("id").contains(query) ||
                           record.get("username").contains(query) ||
+                          record.get("fullName").contains(query) ||
                           record.get("role").contains(query)
         ));
         return foundRecords.stream().map(ModelUtil::mapToUser).toList();

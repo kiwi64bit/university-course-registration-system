@@ -48,6 +48,7 @@ public class AuthService {
         // Convert Map to User
         User user = new User(
                 foundUser.get("id"),
+                foundUser.get("fullName"),
                 foundUser.get("username"),
                 foundUser.get("password"),
                 Role.valueOf(foundUser.get("role"))
