@@ -5,6 +5,7 @@ import repository.CsvTable;
 import service.exception.AdministrationException;
 
 import java.io.IOException;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -116,8 +117,9 @@ public class AdminService {
         }
 
         Map<String, String> section = sectionsTable.getRecord(sectionId);
-        section.put("lecturerId", lecturerId);
-        sectionsTable.updateRecord(sectionId, section);
+        Map<String, String> updatedSection = new HashMap<>(section);
+        updatedSection.put("lecturerId", lecturerId);
+        sectionsTable.updateRecord(sectionId, updatedSection);
         save(sectionsTable);
     }
 
@@ -127,8 +129,9 @@ public class AdminService {
         }
 
         Map<String, String> section = sectionsTable.getRecord(sectionId);
-        section.put("capacity", String.valueOf(capacity));
-        sectionsTable.updateRecord(sectionId, section);
+        Map<String, String> updatedSection = new HashMap<>(section);
+        updatedSection.put("capacity", String.valueOf(capacity));
+        sectionsTable.updateRecord(sectionId, updatedSection);
         save(sectionsTable);
     }
 
