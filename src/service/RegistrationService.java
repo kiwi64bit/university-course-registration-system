@@ -14,12 +14,46 @@ public class RegistrationService {
     private final CsvTable registeredCoursesTable;
     private final CsvTable registeredSectionsTable;
     private final CsvTable sectionsTable;
+    private final CsvTable coursesTable;
 
-    public RegistrationService(CsvTable registeredCoursesTable, CsvTable registeredSectionsTable,
-                               CsvTable sectionsTable) {
+    public RegistrationService(
+            CsvTable registeredCoursesTable,
+            CsvTable registeredSectionsTable,
+            CsvTable sectionsTable,
+            CsvTable coursesTable
+    ) {
         this.registeredCoursesTable = registeredCoursesTable;
         this.registeredSectionsTable = registeredSectionsTable;
         this.sectionsTable = sectionsTable;
+        this.coursesTable = coursesTable;
+    }
+
+    public List<Course> listAvailableCourses() {
+        List<Map<String, String>> availableCourses = coursesTable.getRecords();
+        return availableCourses.stream().map(ModelUtil::mapToCourse).toList();
+    }
+
+    public List<Section> listAvailableSections() {
+        List<Map<String, String>> availableSections = sectionsTable.getRecords();
+        return availableSections.stream().map(ModelUtil::mapToSection).toList();
+    }
+
+    public List<Course> listRegisteredCourses(String studentId) {
+        List<Map<String, String>> registeredCourses = registeredCoursesTable.find((
+                row -> studentId.equals(row.get("studentId"))
+        ));
+        return registeredCourses.stream().map(reg -> coursesTable.getRecord(reg.get("courseCode"))).map(ModelUtil::mapToCourse).toList();
+    }
+
+    public List<Section> listRegisteredSections(String studentId) {
+        List<Map<String, String>> registeredSections = registeredSectionsTable.find((
+                row -> studentId.equals(row.get("studentId"))
+        ));
+        return registeredSections.stream().map(reg -> sectionsTable.getRecord(reg.get("sectionId"))).map(ModelUtil::mapToSection).toList();
+    }
+
+    public int getTotalRegisteredCredits(String studentId) {
+        return listRegisteredCourses(studentId).stream().mapToInt(Course::creditHours).sum();
     }
 
     public void registerCourse(String studentId, String courseCode) {

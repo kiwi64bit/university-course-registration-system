@@ -42,6 +42,12 @@ public class Main {
 
         AuthService authService = new AuthService(usersTable);
         AdminService adminService = new AdminService(usersTable, coursesTable, sectionsTable);
+        RegistrationService registrationService = new RegistrationService(
+                registeredCoursesTable,
+                registeredSectionsTable,
+                sectionsTable,
+                coursesTable
+        );
         ReportingService reportingService = new ReportingService(
                 usersTable,
                 coursesTable,
@@ -49,7 +55,6 @@ public class Main {
                 registeredCoursesTable,
                 registeredSectionsTable
         );
-        RegistrationService registrationService = new RegistrationService(usersTable, coursesTable, sectionsTable);
 
         SwingUtilities.invokeLater(() -> {
             JFrame frame = new JFrame("University Course Registration System");
