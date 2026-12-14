@@ -57,7 +57,7 @@ public class AdminFrame extends JPanel {
         addPage("Dashboard", dashboardPanel);
         addPage("Students", new StudentsPanel(adminService, this::refreshDashboardStats));
         addPage("Lecturers", new LecturersPanel(adminService, this::refreshDashboardStats));
-        addPage("Courses", new CoursesPanel());
+        addPage("Courses", new CoursesPanel(adminService, this::refreshDashboardStats));
         addPage("Sections", new SectionsPanel());
         addPage("Reports", new ReportsPanel());
     }
