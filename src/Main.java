@@ -22,6 +22,7 @@ import gui.lecturer.EnrolledStudentsPanel;
 import repository.CsvTable;
 import service.AdminService;
 import service.AuthService;
+import service.ReportingService;
 import service.exception.AuthenticationException;
 
 public class Main {
@@ -46,6 +47,13 @@ public class Main {
 
         AuthService authService = new AuthService(usersTable);
         AdminService adminService = new AdminService(usersTable, coursesTable, sectionsTable);
+        ReportingService reportingService = new ReportingService(
+                usersTable,
+                coursesTable,
+                sectionsTable,
+                registeredCoursesTable,
+                registeredSectionsTable
+        );
 
         SwingUtilities.invokeLater(() -> {
             JFrame frame = new JFrame("University Course Registration System");
@@ -85,7 +93,7 @@ public class Main {
                 }
 
                 JPanel workspace = switch (authService.getCurrentUser().role()) {
-                    case ADMIN -> new AdminFrame(authService, adminService, onLogout);
+                    case ADMIN -> new AdminFrame(authService, adminService, reportingService, onLogout);
                     case LECTURER -> createLecturerWorkspace(username, mainLayout, mainPanel);
                     case STUDENT -> createStudentWorkspace(username, mainLayout, mainPanel);
                 };

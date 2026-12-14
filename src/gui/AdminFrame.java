@@ -5,6 +5,7 @@ import gui.components.Header;
 import gui.components.Sidebar;
 import service.AdminService;
 import service.AuthService;
+import service.ReportingService;
 
 import javax.swing.*;
 import java.awt.*;
@@ -15,12 +16,20 @@ public class AdminFrame extends JPanel {
     private final CardLayout contentLayout;
     private final JPanel contentPanel;
     private final AdminService adminService;
+    private final ReportingService reportingService;
     private final DashboardPanel dashboardPanel;
+    private final ReportsPanel reportsPanel;
     private String firstPageName;
 
-    public AdminFrame(AuthService authService, AdminService adminService, Runnable onLogout) {
+    public AdminFrame(
+            AuthService authService,
+            AdminService adminService,
+            ReportingService reportingService,
+            Runnable onLogout
+    ) {
         super(new BorderLayout());
         this.adminService = adminService;
+        this.reportingService = reportingService;
 
         contentLayout = new CardLayout();
         contentPanel = new JPanel(contentLayout);
@@ -34,6 +43,8 @@ public class AdminFrame extends JPanel {
 
         dashboardPanel = new DashboardPanel(currentUsername);
         dashboardPanel.setActionListener(this::navigateTo);
+
+        reportsPanel = new ReportsPanel(reportingService);
 
         refreshUserInfo(authService);
         header.setPageTitle("Dashboard");
@@ -59,7 +70,7 @@ public class AdminFrame extends JPanel {
         addPage("Lecturers", new LecturersPanel(adminService, this::refreshDashboardStats));
         addPage("Courses", new CoursesPanel(adminService, this::refreshDashboardStats));
         addPage("Sections", new SectionsPanel(adminService, this::refreshDashboardStats));
-        addPage("Reports", new ReportsPanel());
+        addPage("Reports", reportsPanel);
     }
 
     public void addPage(String name, JPanel page) {
@@ -87,6 +98,8 @@ public class AdminFrame extends JPanel {
 
         if ("Dashboard".equals(page)) {
             refreshDashboardStats();
+        } else if ("Reports".equals(page)) {
+            reportsPanel.refreshReport();
         }
     }
 
