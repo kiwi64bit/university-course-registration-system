@@ -3,32 +3,42 @@ package gui;
 import gui.admin.*;
 import gui.components.Header;
 import gui.components.Sidebar;
+import service.AdminService;
 import service.AuthService;
 
 import javax.swing.*;
 import java.awt.*;
 
-public class AdminPanel extends JPanel {
+public class AdminFrame extends JPanel {
     private final Header header;
     private final Sidebar sidebar;
     private final CardLayout contentLayout;
     private final JPanel contentPanel;
+    private final AdminService adminService;
+    private final DashboardPanel dashboardPanel;
     private String firstPageName;
 
-    public AdminPanel(AuthService authService, Runnable onLogout) {
+    public AdminFrame(AuthService authService, AdminService adminService, Runnable onLogout) {
         super(new BorderLayout());
+        this.adminService = adminService;
+
         contentLayout = new CardLayout();
         contentPanel = new JPanel(contentLayout);
 
         header = new Header();
+        sidebar = new Sidebar("University");
+
+        String currentUsername = (authService != null && authService.getCurrentUser() != null)
+                ? authService.getCurrentUser().username()
+                : "Admin";
+
+        dashboardPanel = new DashboardPanel(currentUsername);
+        dashboardPanel.setActionListener(this::navigateTo);
+
         refreshUserInfo(authService);
         header.setPageTitle("Dashboard");
 
-        sidebar = new Sidebar("University");
-        sidebar.setNavigationListener(page -> {
-            contentLayout.show(contentPanel, page);
-            header.setPageTitle(page);
-        });
+        sidebar.setNavigationListener(this::navigateTo);
         sidebar.setLogoutListener(() -> {
             if (onLogout != null) {
                 onLogout.run();
@@ -40,10 +50,11 @@ public class AdminPanel extends JPanel {
         add(contentPanel, BorderLayout.CENTER);
 
         initDefaultPages();
+        refreshDashboardStats();
     }
 
     private void initDefaultPages() {
-        addPage("Dashboard", new DashboardPanel());
+        addPage("Dashboard", dashboardPanel);
         addPage("Students", new StudentsPanel());
         addPage("Lecturers", new LecturersPanel());
         addPage("Courses", new CoursesPanel());
@@ -67,12 +78,32 @@ public class AdminPanel extends JPanel {
         contentPanel.repaint();
     }
 
+    public void navigateTo(String page) {
+        if (page == null || page.isBlank()) {
+            return;
+        }
+        contentLayout.show(contentPanel, page);
+        header.setPageTitle(page);
+
+        if ("Dashboard".equals(page)) {
+            refreshDashboardStats();
+        }
+    }
+
+    public void refreshDashboardStats() {
+        if (adminService != null) {
+            dashboardPanel.refreshStats(adminService);
+        }
+    }
+
     public void refreshUserInfo(AuthService authService) {
         if (authService != null && authService.getCurrentUser() != null) {
             var user = authService.getCurrentUser();
             header.setUserInfo(user.username(), user.role().toString());
+            dashboardPanel.setUsername(user.username());
         } else {
             header.setUserInfo("Guest", "Administrator");
+            dashboardPanel.setUsername("Admin");
         }
     }
 }
