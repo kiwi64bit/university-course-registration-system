@@ -5,13 +5,12 @@ import java.awt.*;
 
 public class Header extends JPanel {
 
-    private JLabel pageTitle;
-    private JLabel username;
-    private JLabel role;
-    private JLabel profile;
+    private final JLabel pageTitle;
+    private final JLabel usernameLabel;
+    private final JLabel roleLabel;
+    private final JLabel profileLabel;
 
     public Header() {
-
         setPreferredSize(new Dimension(970, 75));
         setBackground(Color.WHITE);
         setLayout(new BorderLayout());
@@ -20,40 +19,36 @@ public class Header extends JPanel {
         pageTitle = new JLabel("Dashboard");
         pageTitle.setFont(new Font("Arial", Font.ITALIC, 22));
         pageTitle.setForeground(new Color(30, 41, 59));
-
-        pageTitle.setBorder(
-                BorderFactory.createEmptyBorder(0, 30, 0, 0)
-        );
-
+        pageTitle.setBorder(BorderFactory.createEmptyBorder(0, 30, 0, 0));
         add(pageTitle, BorderLayout.WEST);
 
         // User Information
         JPanel userPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 15, 20));
         userPanel.setBackground(Color.WHITE);
 
-        username = new JLabel("Ahmed");
-        username.setFont(new Font("Arial", Font.BOLD, 14));
+        usernameLabel = new JLabel("User");
+        usernameLabel.setFont(new Font("Arial", Font.BOLD, 14));
 
-        role = new JLabel("Administrator");
-        role.setFont(new Font("Arial", Font.PLAIN, 12));
-        role.setForeground(Color.GRAY);
+        roleLabel = new JLabel("Role");
+        roleLabel.setFont(new Font("Arial", Font.PLAIN, 12));
+        roleLabel.setForeground(Color.GRAY);
 
         JPanel userInfo = new JPanel(new GridLayout(2, 1));
         userInfo.setBackground(Color.WHITE);
 
-        userInfo.add(username);
-        userInfo.add(role);
+        userInfo.add(usernameLabel);
+        userInfo.add(roleLabel);
 
-        profile = new JLabel("A");
-        profile.setPreferredSize(new Dimension(35, 35));
-        profile.setHorizontalAlignment(SwingConstants.CENTER);
-        profile.setOpaque(true);
-        profile.setBackground(new Color(219, 234, 254));
-        profile.setForeground(new Color(37, 99, 235));
-        profile.setFont(new Font("Arial", Font.BOLD, 16));
+        profileLabel = new JLabel("U");
+        profileLabel.setPreferredSize(new Dimension(35, 35));
+        profileLabel.setHorizontalAlignment(SwingConstants.CENTER);
+        profileLabel.setOpaque(true);
+        profileLabel.setBackground(new Color(219, 234, 254));
+        profileLabel.setForeground(new Color(37, 99, 235));
+        profileLabel.setFont(new Font("Arial", Font.BOLD, 16));
 
         userPanel.add(userInfo);
-        userPanel.add(profile);
+        userPanel.add(profileLabel);
 
         add(userPanel, BorderLayout.EAST);
     }
@@ -63,10 +58,12 @@ public class Header extends JPanel {
     }
 
     public void setUserInfo(String name, String userRole) {
+        usernameLabel.setText(name);
+        roleLabel.setText(userRole);
+        profileLabel.setText(getInitials(name));
+    }
 
-        username.setText(name);
-        role.setText(userRole);
-
-        profile.setText(name.substring(0, 1).toUpperCase());
+    private String getInitials(String username) {
+        return username.substring(0, 1).toUpperCase();
     }
 }
