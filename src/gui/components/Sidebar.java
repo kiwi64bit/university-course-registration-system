@@ -6,56 +6,66 @@ import java.util.function.Consumer;
 
 public class Sidebar extends JPanel {
 
+    private static final Color SIDEBAR_BG = new Color(23, 37, 84);
+
+    private final JPanel linksPanel;
     private Consumer<String> navigationListener;
     private Runnable logoutListener;
 
-    public Sidebar() {
+    public Sidebar(String title) {
         setPreferredSize(new Dimension(230, 750));
-        setBackground(new Color(23, 37, 84));
-        setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+        setBackground(SIDEBAR_BG);
+        setLayout(new BorderLayout());
 
-        JLabel title = new JLabel("UNIVERSITY");
-        title.setForeground(Color.WHITE);
-        title.setFont(new Font("Arial", Font.BOLD, 23));
-        title.setBorder(BorderFactory.createEmptyBorder(30, 0, 30, 10));
-        add(title);
+        JLabel titleLabel = new JLabel(title);
+        titleLabel.setForeground(Color.WHITE);
+        titleLabel.setFont(new Font("Arial", Font.BOLD, 23));
+        titleLabel.setBorder(BorderFactory.createEmptyBorder(30, 16, 30, 10));
+        add(titleLabel, BorderLayout.NORTH);
 
-        String[] menuItems = {
-                "Dashboard", "Students", "Lecturers", "Courses", "Sections", "Reports"
-        };
+        linksPanel = new JPanel();
+        linksPanel.setBackground(SIDEBAR_BG);
+        linksPanel.setLayout(new BoxLayout(linksPanel, BoxLayout.Y_AXIS));
+        add(linksPanel, BorderLayout.CENTER);
 
-        for (String item : menuItems) {
-            JButton button = createButton(item);
-            add(button);
-        }
-
-        add(Box.createVerticalGlue());
-
-        JButton logout = createButton("Logout");
+        JButton logout = createNavButton("Logout");
         logout.addActionListener(e -> {
             if (logoutListener != null) {
                 logoutListener.run();
             }
         });
-        add(logout);
+
+        JPanel footerPanel = new JPanel();
+        footerPanel.setBackground(SIDEBAR_BG);
+        footerPanel.setLayout(new BoxLayout(footerPanel, BoxLayout.Y_AXIS));
+        footerPanel.setBorder(BorderFactory.createEmptyBorder(10, 0, 16, 0));
+        footerPanel.add(logout);
+        add(footerPanel, BorderLayout.SOUTH);
     }
 
-    private JButton createButton(String item) {
+    public void addLink(String name) {
+        JButton button = createNavButton(name);
+        button.addActionListener(e -> {
+            if (navigationListener != null) {
+                navigationListener.accept(name);
+            }
+        });
+        linksPanel.add(button);
+        linksPanel.revalidate();
+        linksPanel.repaint();
+    }
+
+    private JButton createNavButton(String item) {
         JButton button = new JButton(item);
         button.setMaximumSize(new Dimension(230, 50));
         button.setAlignmentX(Component.CENTER_ALIGNMENT);
         button.setForeground(Color.WHITE);
-        button.setBackground(new Color(23, 37, 84));
+        button.setBackground(SIDEBAR_BG);
         button.setFont(new Font("Arial", Font.PLAIN, 16));
         button.setCursor(new Cursor(Cursor.HAND_CURSOR));
         button.setBorderPainted(false);
         button.setFocusPainted(false);
         button.setHorizontalAlignment(SwingConstants.LEFT);
-        button.addActionListener(e -> {
-            if (navigationListener != null) {
-                navigationListener.accept(item);
-            }
-        });
         return button;
     }
 
