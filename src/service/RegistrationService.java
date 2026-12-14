@@ -118,6 +118,18 @@ public class RegistrationService {
             throw new RegistrationException("You must be registered in '%s' course first.".formatted(courseCode));
         }
 
+        List<Map<String, String>> sameCourseSections = registeredSectionsTable.find(row -> {
+            if (!studentId.equals(row.get("studentId"))) {
+                return false;
+            }
+            Map<String, String> registeredSection = sectionsTable.getRecord(row.get("sectionId"));
+            return courseCode.equals(registeredSection.get("courseCode"));
+        });
+        if (!sameCourseSections.isEmpty()) {
+            throw new RegistrationException("You are already registered in a section for course '%s'.".formatted(
+                    courseCode));
+        }
+
         int capacity = Integer.parseInt(section.get("capacity"));
         TimeSlot timeSlot = TimeSlot.parse(section.get("timeSlot"));
 
