@@ -2,11 +2,7 @@ package gui;
 
 import gui.components.Header;
 import gui.components.Sidebar;
-import gui.student.AvailableCoursesPanel;
-import gui.student.MyProfilePanel;
-import gui.student.MyRegisteredCoursesPanel;
-import gui.student.MySchedulePanel;
-import gui.student.StudentDashboard;
+import gui.student.*;
 import service.AuthService;
 import service.RegistrationService;
 
@@ -22,6 +18,7 @@ public class StudentFrame extends JPanel {
     private final RegistrationService registrationService;
     private final StudentDashboard dashboardPanel;
     private final AvailableCoursesPanel availableCoursesPanel;
+    private final AvailableSectionsPanel availableSectionsPanel;
     private final MyRegisteredCoursesPanel registeredCoursesPanel;
     private final MySchedulePanel schedulePanel;
     private final MyProfilePanel profilePanel;
@@ -41,7 +38,13 @@ public class StudentFrame extends JPanel {
         dashboardPanel = new StudentDashboard(authService.getCurrentUser().fullName());
         dashboardPanel.setActionListener(this::navigateTo);
 
-        availableCoursesPanel = new AvailableCoursesPanel();
+        availableCoursesPanel = new AvailableCoursesPanel(authService, registrationService, this::refreshStudentViews);
+        availableSectionsPanel = new AvailableSectionsPanel(
+                authService,
+                registrationService,
+                this::refreshStudentViews
+        );
+
         registeredCoursesPanel = new MyRegisteredCoursesPanel();
         schedulePanel = new MySchedulePanel();
         profilePanel = new MyProfilePanel();
@@ -67,6 +70,7 @@ public class StudentFrame extends JPanel {
     private void initDefaultPages() {
         addPage("Dashboard", dashboardPanel);
         addPage("Available Courses", availableCoursesPanel);
+        addPage("Available Sections", availableSectionsPanel);
         addPage("My Registered Courses", registeredCoursesPanel);
         addPage("My Schedule", schedulePanel);
         addPage("My Profile", profilePanel);
@@ -113,5 +117,11 @@ public class StudentFrame extends JPanel {
             header.setUserInfo("Guest", "Student");
             dashboardPanel.setStudentName("Student");
         }
+    }
+
+    public void refreshStudentViews() {
+        refreshDashboardStats();
+        availableCoursesPanel.refreshData();
+        availableSectionsPanel.refreshData();
     }
 }

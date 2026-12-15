@@ -1,104 +1,229 @@
 package gui.student;
 
+import model.Course;
+import service.AuthService;
+import service.RegistrationService;
+import service.exception.RegistrationException;
+
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableCellRenderer;
+import javax.swing.table.TableRowSorter;
 import java.awt.*;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 public class AvailableCoursesPanel extends JPanel {
 
-    DefaultTableModel tableModel;
-    JTable coursesTable;
+    private static final Color PALE_GREEN = new Color(220, 252, 231);
+    private static final int ACTION_COL = 5;
 
-    HashSet<String> registeredSections = new HashSet<>();
+    private final AuthService authService;
+    private final RegistrationService registrationService;
+    private final Runnable onDataChanged;
 
-    public AvailableCoursesPanel() {
+    private final DefaultTableModel tableModel;
+    private final JTable coursesTable;
+    private final TableRowSorter<DefaultTableModel> sorter;
+    private final JTextField searchField;
+    private final Set<String> registeredCourseCodes = new HashSet<>();
 
-        setLayout(new BorderLayout(10, 10));
+    public AvailableCoursesPanel(
+            AuthService authService,
+            RegistrationService registrationService,
+            Runnable onDataChanged
+    ) {
+        this.authService = authService;
+        this.registrationService = registrationService;
+        this.onDataChanged = onDataChanged;
 
-        // Title
-        JLabel title = new JLabel("Available Courses");
-        title.setFont(new Font("Arial", Font.BOLD, 24));
+        setLayout(new BorderLayout(20, 20));
+        setBackground(new Color(245, 247, 250));
+        setBorder(BorderFactory.createEmptyBorder(25, 30, 25, 30));
 
-        add(title, BorderLayout.NORTH);
-
-        // Table
         String[] columns = {
-                "Course ID",
-                "Course Name",
-                "Section ID",
-                "Lecturer",
-                "Schedule",
-                "Available Seats"
+                "Course Code", "Course Title", "Lecturer ID", "Credit Hours", "Status", "Action"
         };
 
         tableModel = new DefaultTableModel(columns, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
-                return false;
+                if (column != ACTION_COL) {
+                    return false;
+                }
+                String label = String.valueOf(getValueAt(row, ACTION_COL));
+                return !label.isEmpty();
             }
         };
 
-        coursesTable = new JTable(tableModel);
-
-        tableModel.addRow(new Object[]{
-                "CS101", "Programming", "S01",
-                "Ahmed Ali", "Sunday 10 AM", 5
-        });
-
-        tableModel.addRow(new Object[]{
-                "CS102", "Database", "S02",
-                "Mohamed Hassan", "Monday 12 PM", 3
-        });
-
-        tableModel.addRow(new Object[]{
-                "CS103", "Networking", "S03",
-                "Omar Khaled", "Tuesday 9 AM", 0
-        });
-
-        add(new JScrollPane(coursesTable), BorderLayout.CENTER);
-
-        // Register Button
-        JButton registerButton = new JButton("Register");
-
-        add(registerButton, BorderLayout.SOUTH);
-
-        registerButton.addActionListener(e -> {
-
-            int row = coursesTable.getSelectedRow();
-
-            if (row == -1) {
-                JOptionPane.showMessageDialog(this,
-                        "Please select a section first.");
-                return;
+        coursesTable = new JTable(tableModel) {
+            @Override
+            public Component prepareRenderer(TableCellRenderer renderer, int row, int column) {
+                Component comp = super.prepareRenderer(renderer, row, column);
+                if (column == ACTION_COL) {
+                    return comp;
+                }
+                int modelRow = convertRowIndexToModel(row);
+                String code = String.valueOf(tableModel.getValueAt(modelRow, 0));
+                if (!isRowSelected(row)) {
+                    comp.setBackground(registeredCourseCodes.contains(code) ? PALE_GREEN : Color.WHITE);
+                }
+                return comp;
             }
+        };
 
-            String sectionID = tableModel.getValueAt(row, 2).toString();
+        coursesTable.setRowHeight(40);
+        coursesTable.setFont(new Font("Arial", Font.PLAIN, 13));
+        coursesTable.getTableHeader().setFont(new Font("Arial", Font.BOLD, 14));
+        coursesTable.getTableHeader().setBackground(new Color(226, 232, 240));
+        coursesTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 
-            int availableSeats = Integer.parseInt(
-                    tableModel.getValueAt(row, 5).toString()
-            );
+        sorter = new TableRowSorter<>(tableModel);
+        coursesTable.setRowSorter(sorter);
 
-            if (registeredSections.contains(sectionID)) {
-                JOptionPane.showMessageDialog(this,
-                        "You are already registered in this section.");
+        new RowActionCell(ACTION_COL, this::handleRowAction).installOn(coursesTable);
+
+        searchField = new JTextField();
+        add(createTopPanel(), BorderLayout.NORTH);
+
+        JScrollPane scrollPane = new JScrollPane(coursesTable);
+        scrollPane.setBorder(BorderFactory.createEmptyBorder());
+        add(scrollPane, BorderLayout.CENTER);
+
+        refreshData();
+    }
+
+    private JPanel createTopPanel() {
+        JPanel headerPanel = new JPanel(new BorderLayout());
+        headerPanel.setBackground(new Color(245, 247, 250));
+
+        JLabel title = new JLabel("Available Courses");
+        title.setFont(new Font("Arial", Font.BOLD, 26));
+        title.setForeground(new Color(30, 41, 59));
+        headerPanel.add(title, BorderLayout.WEST);
+
+        searchField.setPreferredSize(new Dimension(260, 40));
+        searchField.setFont(new Font("Arial", Font.PLAIN, 14));
+        searchField.setBorder(BorderFactory.createTitledBorder("Search Courses"));
+        searchField.addActionListener(_ -> applySearch());
+
+        JButton searchButton = new JButton("Search");
+        JButton refreshButton = new JButton("Refresh");
+        styleButton(searchButton, new Color(100, 116, 139));
+        styleButton(refreshButton, new Color(37, 99, 235));
+
+        searchButton.addActionListener(_ -> applySearch());
+        refreshButton.addActionListener(_ -> refreshData());
+
+        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        searchPanel.setBackground(new Color(245, 247, 250));
+        searchPanel.add(searchField);
+        searchPanel.add(searchButton);
+        searchPanel.add(refreshButton);
+
+        JPanel topPanel = new JPanel(new BorderLayout(15, 20));
+        topPanel.setBackground(new Color(245, 247, 250));
+        topPanel.add(headerPanel, BorderLayout.NORTH);
+        topPanel.add(searchPanel, BorderLayout.SOUTH);
+        return topPanel;
+    }
+
+    public void refreshData() {
+        tableModel.setRowCount(0);
+        registeredCourseCodes.clear();
+        if (registrationService == null) {
+            return;
+        }
+
+        String studentId = getCurrentStudentId();
+        if (studentId != null && !studentId.isBlank()) {
+            for (Course course : registrationService.listRegisteredCourses(studentId)) {
+                registeredCourseCodes.add(course.code());
             }
+        }
 
-            else if (availableSeats <= 0) {
-                JOptionPane.showMessageDialog(this,
-                        "Sorry, this section is full.");
-            }
+        List<Course> courses = registrationService.listAvailableCourses();
+        for (Course course : courses) {
+            boolean isRegistered = registeredCourseCodes.contains(course.code());
 
-            else {
-                registeredSections.add(sectionID);
+            tableModel.addRow(new Object[]{
+                    course.code(),
+                    course.title(),
+                    course.lecturerId(),
+                    course.creditHours(),
+                    isRegistered ? "Registered" : "Available",
+                    isRegistered ? "Withdraw" : "Register"
+            });
+        }
 
-                tableModel.setValueAt(
-                        availableSeats - 1, row, 5
+        applySearch();
+        coursesTable.repaint();
+    }
+
+    private void handleRowAction(int modelRow) {
+        if (registrationService == null) {
+            return;
+        }
+        String studentId = getCurrentStudentId();
+        if (studentId == null || studentId.isBlank()) {
+            JOptionPane.showMessageDialog(this, "No active student session found.", "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        String courseCode = String.valueOf(tableModel.getValueAt(modelRow, 0));
+        boolean isRegistered = registeredCourseCodes.contains(courseCode);
+
+        try {
+            if (isRegistered) {
+                int confirm = JOptionPane.showConfirmDialog(
+                        this,
+                        "Withdraw from course " + courseCode + "? This will also withdraw its sections.",
+                        "Confirm Withdraw",
+                        JOptionPane.YES_NO_OPTION
                 );
-
-                JOptionPane.showMessageDialog(this,
-                        "Registration successful!");
+                if (confirm != JOptionPane.YES_OPTION) {
+                    return;
+                }
+                registrationService.withdrawCourse(studentId, courseCode);
+                JOptionPane.showMessageDialog(this, "Withdrawn from course " + courseCode + ".");
+            } else {
+                registrationService.registerCourse(studentId, courseCode);
+                JOptionPane.showMessageDialog(this, "Registered for course " + courseCode + ".");
             }
-        });
+
+            refreshData();
+            if (onDataChanged != null) {
+                onDataChanged.run();
+            }
+        } catch (RegistrationException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Registration Error", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    private String getCurrentStudentId() {
+        if (authService == null || authService.getCurrentUser() == null) {
+            return null;
+        }
+        return authService.getCurrentUser().id();
+    }
+
+    private void applySearch() {
+        String keyword = searchField.getText().trim();
+        if (keyword.isEmpty()) {
+            sorter.setRowFilter(null);
+        } else {
+            sorter.setRowFilter(RowFilter.regexFilter("(?i)" + Pattern.quote(keyword)));
+        }
+    }
+
+    private void styleButton(JButton button, Color color) {
+        button.setBackground(color);
+        button.setForeground(Color.WHITE);
+        button.setFont(new Font("Arial", Font.BOLD, 12));
+        button.setFocusPainted(false);
+        button.setBorderPainted(false);
+        button.setPreferredSize(new Dimension(120, 40));
     }
 }
