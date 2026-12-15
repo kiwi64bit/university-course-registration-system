@@ -42,7 +42,7 @@ public class LecturerFrame extends JPanel {
         dashboardPanel.setActionListener(this::navigateTo);
 
         myCoursesPanel = new MyCoursesPanel(authService, registrationService);
-        mySectionsPanel = new MySectionsPanel();
+        mySectionsPanel = new MySectionsPanel(authService, registrationService);
         enrolledStudentsPanel = new EnrolledStudentsPanel();
 
         refreshUserInfo(authService);
@@ -113,5 +113,6 @@ public class LecturerFrame extends JPanel {
     public void refreshLecturerViews() {
         refreshDashboardStats();
         myCoursesPanel.refreshData();
+        mySectionsPanel.refreshData();
     }
 }
