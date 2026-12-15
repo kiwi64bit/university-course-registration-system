@@ -18,7 +18,7 @@ import service.AdminService;
 import service.AuthService;
 import service.RegistrationService;
 import service.ReportingService;
-import service.exception.AuthenticationException;
+import service.exception.AuthException;
 
 public class Main {
     private static final String LOGIN_CARD = "Login";
@@ -79,7 +79,7 @@ public class Main {
             loginPanel.setLoginListener((username, password) -> {
                 try {
                     authService.login(username, password);
-                } catch (AuthenticationException e) {
+                } catch (AuthException e) {
                     JOptionPane.showMessageDialog(
                             frame,
                             e.getMessage(),
