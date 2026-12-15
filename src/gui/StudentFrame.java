@@ -20,6 +20,7 @@ public class StudentFrame extends JPanel {
     private final AvailableCoursesPanel availableCoursesPanel;
     private final AvailableSectionsPanel availableSectionsPanel;
     private final MyRegisteredCoursesPanel registeredCoursesPanel;
+    private final MyRegisteredSectionsPanel registeredSectionsPanel;
     private final MySchedulePanel schedulePanel;
     private final MyProfilePanel profilePanel;
     private String firstPageName;
@@ -45,8 +46,17 @@ public class StudentFrame extends JPanel {
                 this::refreshStudentViews
         );
 
-        registeredCoursesPanel = new MyRegisteredCoursesPanel();
-        schedulePanel = new MySchedulePanel();
+        registeredCoursesPanel = new MyRegisteredCoursesPanel(
+                authService,
+                registrationService,
+                this::refreshStudentViews
+        );
+        registeredSectionsPanel = new MyRegisteredSectionsPanel(
+                authService,
+                registrationService,
+                this::refreshStudentViews
+        );
+        schedulePanel = new MySchedulePanel(authService, registrationService);
         profilePanel = new MyProfilePanel();
 
         refreshUserInfo(authService);
@@ -72,6 +82,7 @@ public class StudentFrame extends JPanel {
         addPage("Available Courses", availableCoursesPanel);
         addPage("Available Sections", availableSectionsPanel);
         addPage("My Registered Courses", registeredCoursesPanel);
+        addPage("My Registered Sections", registeredSectionsPanel);
         addPage("My Schedule", schedulePanel);
         addPage("My Profile", profilePanel);
     }
