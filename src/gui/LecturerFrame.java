@@ -7,6 +7,7 @@ import gui.lecturer.LecturerDashboard;
 import gui.lecturer.MyCoursesPanel;
 import gui.lecturer.MySectionsPanel;
 import service.AuthService;
+import service.RegistrationService;
 
 import javax.swing.*;
 import java.awt.*;
@@ -17,15 +18,17 @@ public class LecturerFrame extends JPanel {
     private final CardLayout contentLayout;
     private final JPanel contentPanel;
     private final AuthService authService;
+    private final RegistrationService registrationService;
     private final LecturerDashboard dashboardPanel;
     private final MyCoursesPanel myCoursesPanel;
     private final MySectionsPanel mySectionsPanel;
     private final EnrolledStudentsPanel enrolledStudentsPanel;
     private String firstPageName;
 
-    public LecturerFrame(AuthService authService, Runnable onLogout) {
+    public LecturerFrame(AuthService authService, RegistrationService registrationService, Runnable onLogout) {
         super(new BorderLayout());
         this.authService = authService;
+        this.registrationService = registrationService;
 
         contentLayout = new CardLayout();
         contentPanel = new JPanel(contentLayout);
@@ -33,7 +36,11 @@ public class LecturerFrame extends JPanel {
         header = new Header();
         sidebar = new Sidebar("University");
 
-        dashboardPanel = new LecturerDashboard();
+        dashboardPanel = new LecturerDashboard((
+                authService.getCurrentUser() != null ? authService.getCurrentUser().fullName() : "Lecturer"
+        ));
+        dashboardPanel.setActionListener(this::navigateTo);
+
         myCoursesPanel = new MyCoursesPanel();
         mySectionsPanel = new MySectionsPanel();
         enrolledStudentsPanel = new EnrolledStudentsPanel();
@@ -53,6 +60,7 @@ public class LecturerFrame extends JPanel {
         add(contentPanel, BorderLayout.CENTER);
 
         initDefaultPages();
+        refreshDashboardStats();
     }
 
     private void initDefaultPages() {
@@ -60,6 +68,10 @@ public class LecturerFrame extends JPanel {
         addPage("My Courses", myCoursesPanel);
         addPage("My Sections", mySectionsPanel);
         addPage("Enrolled Students", enrolledStudentsPanel);
+    }
+
+    public void refreshDashboardStats() {
+        dashboardPanel.refreshStats(authService.getCurrentUser().id(), registrationService);
     }
 
     public void addPage(String name, JPanel page) {
@@ -84,14 +96,21 @@ public class LecturerFrame extends JPanel {
         }
         contentLayout.show(contentPanel, page);
         header.setPageTitle(page);
+        refreshLecturerViews();
     }
 
     public void refreshUserInfo(AuthService authService) {
         if (authService != null && authService.getCurrentUser() != null) {
             var user = authService.getCurrentUser();
             header.setUserInfo(user.fullName(), user.role().toString());
+            dashboardPanel.setLecturerName(user.fullName());
         } else {
             header.setUserInfo("Guest", "Lecturer");
+            dashboardPanel.setLecturerName("Lecturer");
         }
+    }
+
+    public void refreshLecturerViews() {
+        refreshDashboardStats();
     }
 }
