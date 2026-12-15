@@ -57,7 +57,7 @@ public class StudentFrame extends JPanel {
                 this::refreshStudentViews
         );
         schedulePanel = new MySchedulePanel(authService, registrationService);
-        profilePanel = new MyProfilePanel();
+        profilePanel = new MyProfilePanel(authService, this::refreshStudentViews);
 
         refreshUserInfo(authService);
         header.setPageTitle("Dashboard");
@@ -134,5 +134,9 @@ public class StudentFrame extends JPanel {
         refreshDashboardStats();
         availableCoursesPanel.refreshData();
         availableSectionsPanel.refreshData();
+        registeredCoursesPanel.refreshData();
+        registeredSectionsPanel.refreshData();
+        schedulePanel.refreshData();
+        profilePanel.refreshProfile();
     }
 }
