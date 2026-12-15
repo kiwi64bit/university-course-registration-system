@@ -1,0 +1,39 @@
+id,username,fullName,password,role
+ADM-01,admin1,Dr. Tariq Mansour,Pass@123,ADMIN
+ADM-02,admin2,Nadia El-Sayed,Pass@123,ADMIN
+LEC-01,lec_hassan,Dr. Hassan Ibrahim,Pass@123,LECTURER
+LEC-02,lec_salma,Dr. Salma Farouk,Pass@123,LECTURER
+LEC-03,lec_karim,Dr. Karim Abdelrahman,Pass@123,LECTURER
+LEC-04,lec_mona,Dr. Mona Khalil,Pass@123,LECTURER
+LEC-05,lec_omar,Dr. Omar Darwish,Pass@123,LECTURER
+LEC-06,lec_dina,Dr. Dina Soliman,Pass@123,LECTURER
+STU-01,ahmed.ali,Ahmed Ali,Pass@123,STUDENT
+STU-02,mariam.hassan,Mariam Hassan,Pass@123,STUDENT
+STU-03,youssef.mahmoud,Youssef Mahmoud,Pass@123,STUDENT
+STU-04,farida.adel,Farida Adel,Pass@123,STUDENT
+STU-05,khaled.mostafa,Khaled Mostafa,Pass@123,STUDENT
+STU-06,nour.hamed,Nour Hamed,Pass@123,STUDENT
+STU-07,zyad.tamer,Zyad Tamer,Pass@123,STUDENT
+STU-08,hana.saeed,Hana Saeed,Pass@123,STUDENT
+STU-09,karim.nabil,Karim Nabil,Pass@123,STUDENT
+STU-10,salma.waleed,Salma Waleed,Pass@123,STUDENT
+STU-11,mostafa.gamal,Mostafa Gamal,Pass@123,STUDENT
+STU-12,reem.ayman,Reem Ayman,Pass@123,STUDENT
+STU-13,omar.sherif,Omar Sherif,Pass@123,STUDENT
+STU-14,malak.hany,Malak Hany,Pass@123,STUDENT
+STU-15,seif.khaled,Seif Khaled,Pass@123,STUDENT
+STU-16,jana.emad,Jana Emad,Pass@123,STUDENT
+STU-17,adam.yasser,Adam Yasser,Pass@123,STUDENT
+STU-18,aya.magdy,Aya Magdy,Pass@123,STUDENT
+STU-19,belal.ashraf,Belal Ashraf,Pass@123,STUDENT
+STU-20,laila.osama,Laila Osama,Pass@123,STUDENT
+STU-21,ramy.samir,Ramy Samir,Pass@123,STUDENT
+STU-22,nada.fathy,Nada Fathy,Pass@123,STUDENT
+STU-23,tarek.wael,Tarek Wael,Pass@123,STUDENT
+STU-24,habiba.amr,Habiba Amr,Pass@123,STUDENT
+STU-25,hazem.reda,Hazem Reda,Pass@123,STUDENT
+STU-26,yara.karam,Yara Karam,Pass@123,STUDENT
+STU-27,mahmoud.ebrahim,Mahmoud Ebrahim,Pass@123,STUDENT
+STU-28,sara.medhat,Sara Medhat,Pass@123,STUDENT
+STU-29,mostafa.hany,Mostafa Hany,Pass@123,STUDENT
+STU-30,fatma.ehab,Fatma Ehab,Pass@123,STUDENT

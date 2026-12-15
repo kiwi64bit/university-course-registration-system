@@ -1,0 +1,13 @@
+code,title,lecturerId,creditHours
+CS101,Introduction to Programming,LEC-01,3
+CS202,Data Structures and Algorithms,LEC-01,4
+CS305,Operating Systems,LEC-01,4
+CS210,Database Systems,LEC-02,3
+CS340,Software Engineering,LEC-02,3
+CS220,Computer Networks,LEC-03,3
+CS360,Distributed Systems,LEC-03,4
+CS150,Discrete Mathematics,LEC-04,3
+CS315,Artificial Intelligence,LEC-04,3
+MATH201,Linear Algebra,LEC-05,3
+MATH204,Probability and Statistics,LEC-05,3
+CS410,Compiler Design,LEC-06,4
