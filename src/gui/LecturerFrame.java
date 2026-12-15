@@ -8,6 +8,7 @@ import gui.lecturer.MyCoursesPanel;
 import gui.lecturer.MySectionsPanel;
 import service.AuthService;
 import service.RegistrationService;
+import service.ReportingService;
 
 import javax.swing.*;
 import java.awt.*;
@@ -19,16 +20,23 @@ public class LecturerFrame extends JPanel {
     private final JPanel contentPanel;
     private final AuthService authService;
     private final RegistrationService registrationService;
+    private final ReportingService reportingService;
     private final LecturerDashboard dashboardPanel;
     private final MyCoursesPanel myCoursesPanel;
     private final MySectionsPanel mySectionsPanel;
     private final EnrolledStudentsPanel enrolledStudentsPanel;
     private String firstPageName;
 
-    public LecturerFrame(AuthService authService, RegistrationService registrationService, Runnable onLogout) {
+    public LecturerFrame(
+            AuthService authService,
+            RegistrationService registrationService,
+            ReportingService reportingService,
+            Runnable onLogout
+    ) {
         super(new BorderLayout());
         this.authService = authService;
         this.registrationService = registrationService;
+        this.reportingService = reportingService;
 
         contentLayout = new CardLayout();
         contentPanel = new JPanel(contentLayout);
@@ -43,7 +51,7 @@ public class LecturerFrame extends JPanel {
 
         myCoursesPanel = new MyCoursesPanel(authService, registrationService);
         mySectionsPanel = new MySectionsPanel(authService, registrationService);
-        enrolledStudentsPanel = new EnrolledStudentsPanel();
+        enrolledStudentsPanel = new EnrolledStudentsPanel(authService, registrationService, reportingService);
 
         refreshUserInfo(authService);
         header.setPageTitle("Dashboard");
@@ -71,7 +79,7 @@ public class LecturerFrame extends JPanel {
     }
 
     public void refreshDashboardStats() {
-        dashboardPanel.refreshStats(authService.getCurrentUser().id(), registrationService);
+        dashboardPanel.refreshStats(authService.getCurrentUser().id(), registrationService, reportingService);
     }
 
     public void addPage(String name, JPanel page) {

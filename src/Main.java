@@ -90,7 +90,7 @@ public class Main {
 
                 JPanel workspace = switch (authService.getCurrentUser().role()) {
                     case ADMIN -> new AdminFrame(authService, adminService, reportingService, onLogout);
-                    case LECTURER -> new LecturerFrame(authService, registrationService, onLogout);
+                    case LECTURER -> new LecturerFrame(authService, registrationService, reportingService, onLogout);
                     case STUDENT -> new StudentFrame(authService, registrationService, onLogout);
                 };
 
