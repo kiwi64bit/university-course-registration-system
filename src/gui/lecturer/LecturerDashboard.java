@@ -3,6 +3,7 @@ package gui.lecturer;
 import model.Course;
 import model.Section;
 import service.RegistrationService;
+import service.ReportingService;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -31,10 +32,7 @@ public class LecturerDashboard extends JPanel {
     private Consumer<String> actionListener;
     private String currentLecturerId;
     private RegistrationService registrationService;
-
-    public LecturerDashboard() {
-        this("Lecturer");
-    }
+    private ReportingService reportingService;
 
     public LecturerDashboard(String lecturerName) {
         setLayout(new BorderLayout(20, 20));
@@ -67,7 +65,7 @@ public class LecturerDashboard extends JPanel {
         refreshButton.setFocusPainted(false);
         refreshButton.setBorderPainted(false);
         refreshButton.setPreferredSize(new Dimension(110, 38));
-        refreshButton.addActionListener(_ -> refreshStats(currentLecturerId, registrationService));
+        refreshButton.addActionListener(_ -> refreshStats(currentLecturerId, registrationService, reportingService));
 
         headerPanel.add(titleGroup, BorderLayout.WEST);
         headerPanel.add(refreshButton, BorderLayout.EAST);
@@ -129,17 +127,16 @@ public class LecturerDashboard extends JPanel {
         welcomeLabel.setText("Welcome, " + display);
     }
 
-    public void refreshStats(String lecturerId, RegistrationService registrationService) {
+    public void refreshStats(
+            String lecturerId,
+            RegistrationService registrationService,
+            ReportingService reportingService
+    ) {
         this.currentLecturerId = lecturerId;
         this.registrationService = registrationService;
+        this.reportingService = reportingService;
 
         summaryModel.setRowCount(0);
-        if (registrationService == null || lecturerId == null || lecturerId.isBlank()) {
-            coursesValueLabel.setText("0");
-            sectionsValueLabel.setText("0");
-            studentsValueLabel.setText("0");
-            return;
-        }
 
         Map<String, Course> courseByCode = new HashMap<>();
         int assignedCourses = 0;
@@ -165,9 +162,16 @@ public class LecturerDashboard extends JPanel {
             });
         }
 
+        int enrolledStudentsTotal = 0;
+        for (ReportingService.SectionCapacityRow row : reportingService.getSectionCapacityReport()) {
+            if (lecturerId.equals(row.lecturerId())) {
+                enrolledStudentsTotal += row.registeredStudents();
+            }
+        }
+
         coursesValueLabel.setText(String.valueOf(assignedCourses));
         sectionsValueLabel.setText(String.valueOf(mySections));
-        studentsValueLabel.setText("0");
+        studentsValueLabel.setText(String.valueOf(enrolledStudentsTotal));
     }
 
     private JPanel createKpiCard(String labelText, JLabel valueLabel, Color accent) {
